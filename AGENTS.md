@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Styled app decisions
+- Wardrobe photos live in the private `wardrobe` bucket under `<userId>/...`; `wardrobe_items.image_url` stores the storage path and reads return signed URLs — keeps every user's items private.
+- Item category/colour detection runs server-side in `src/lib/wardrobe.server.ts` via the AI Gateway (structured JSON output) — prompts and keys stay off the client.
+- Stylist suggestions are placeholder logic in `src/lib/outfits.ts` until the AI stylist is wired — user asked for placeholder data first.
+- Signed-in pages live under `src/routes/_authenticated/` — one client-side gate for all private pages.
