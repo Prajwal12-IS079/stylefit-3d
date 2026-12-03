@@ -50,3 +50,22 @@ export async function ownerHash(key: string): Promise<string> {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`styled:${key}`));
   return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
 }
+
+export async function generateTryOn(person: Blob, garments: Blob[]): Promise<string> {
+  const { editImageStream } = await import("@lovable.dev/ai-gateway");
+  const stream = await editImageStream({
+    model: "openai/gpt-image-2.5-sunburst",
+    image: [person, ...garments],
+    prompt:
+      "The first image is a photo of a person. The other images are clothing items. Edit the first image so the person is wearing exactly these clothing items together as one outfit. Keep the person's face, identity, hair, skin, body, pose, camera angle, lighting and background exactly the same — change only the clothing. Photorealistic.",
+    size: "1024x1536",
+    quality: "medium",
+    output_format: "jpeg",
+  });
+  let b64 = "";
+  for await (const ev of stream) {
+    if (ev.type === "image_edit.completed") b64 = ev.b64_json;
+  }
+  if (!b64) throw new Error("No image returned");
+  return `data:image/jpeg;base64,${b64}`;
+}

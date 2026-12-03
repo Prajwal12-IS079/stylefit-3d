@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { detectItem, ownerHash } from "./wardrobe.server";
+import { detectItem, generateTryOn, ownerHash } from "./wardrobe.server";
 
 export type WardrobeItem = {
   id: string;
@@ -64,4 +64,34 @@ export const addWardrobeItem = createServerFn({ method: "POST" })
     });
     if (error) throw new Error("Could not save item");
     return detected;
+  });
+
+export const tryOnOutfit = createServerFn({ method: "POST" })
+  .inputValidator((d) => {
+    if (!(d instanceof FormData)) throw new Error("Invalid request");
+    const frame = d.get("frame");
+    if (!(frame instanceof File) || frame.size > 8_000_000) throw new Error("Invalid camera frame");
+    const ids = z.array(z.string().uuid()).min(1).max(6).parse(d.getAll("itemId"));
+    return { key: keySchema.parse(d.get("key")), frame, ids };
+  })
+  .handler(async ({ data }): Promise<{ image: string } | { error: string }> => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const owner = await ownerHash(data.key);
+    const { data: rows } = await supabaseAdmin
+      .from("wardrobe_items")
+      .select("image_url")
+      .eq("owner_key", owner)
+      .in("id", data.ids);
+    if (!rows || rows.length === 0) return { error: "Those items aren't in your wardrobe." };
+    const garments: Blob[] = [];
+    for (const r of rows) {
+      const { data: blob } = await supabaseAdmin.storage.from("wardrobe").download(r.image_url);
+      if (blob) garments.push(new File([blob], "item.jpg", { type: blob.type || "image/jpeg" }));
+    }
+    try {
+      return { image: await generateTryOn(data.frame, garments) };
+    } catch (e) {
+      console.error("try-on failed", e);
+      return { error: "The try-on couldn't be generated. Please retry." };
+    }
   });

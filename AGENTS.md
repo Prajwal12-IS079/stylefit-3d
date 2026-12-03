@@ -32,5 +32,6 @@ use the editor.
 ## Styled app decisions
 - Wardrobe photos live in the private `wardrobe` bucket under `<ownerHash>/...`; `wardrobe_items.image_url` stores the storage path and reads return signed URLs — keeps every user's items private.
 - Item category/colour detection runs server-side in `src/lib/wardrobe.server.ts` via the AI Gateway (structured JSON output) — prompts and keys stay off the client.
+- Try-on: browser captures one camera frame, server sends it plus the outfit item photos to the AI Gateway image-edit model and returns the result as a data URL (not stored) — user saves it themselves.
 - Stylist suggestions are placeholder logic in `src/lib/outfits.ts` until the AI stylist is wired — user asked for placeholder data first.
 - No sign-in (user request): each browser gets a random key in localStorage; server functions hash it and read/write via the admin client filtered by `owner_key`. App pages live under pathless `src/routes/_main/` with ssr:false because the key is browser-only.
