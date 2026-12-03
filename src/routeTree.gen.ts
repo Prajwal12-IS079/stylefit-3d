@@ -10,84 +10,73 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
-import { Route as AuthRouteImport } from './routes/auth'
-import { Route as AuthenticatedStylistRouteImport } from './routes/_authenticated/stylist'
-import { Route as AuthenticatedTryOnRouteImport } from './routes/_authenticated/try-on'
-import { Route as AuthenticatedWardrobeRouteImport } from './routes/_authenticated/wardrobe'
+import { Route as MainRouteRouteImport } from './routes/_main/route'
+import { Route as MainStylistRouteImport } from './routes/_main/stylist'
+import { Route as MainTryOnRouteImport } from './routes/_main/try-on'
+import { Route as MainWardrobeRouteImport } from './routes/_main/wardrobe'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
-  id: '/_authenticated',
+const MainRouteRoute = MainRouteRouteImport.update({
+  id: '/_main',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthRoute = AuthRouteImport.update({
-  id: '/auth',
-  path: '/auth',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthenticatedStylistRoute = AuthenticatedStylistRouteImport.update({
+const MainStylistRoute = MainStylistRouteImport.update({
   id: '/stylist',
   path: '/stylist',
-  getParentRoute: () => AuthenticatedRouteRoute,
+  getParentRoute: () => MainRouteRoute,
 } as any)
-const AuthenticatedTryOnRoute = AuthenticatedTryOnRouteImport.update({
+const MainTryOnRoute = MainTryOnRouteImport.update({
   id: '/try-on',
   path: '/try-on',
-  getParentRoute: () => AuthenticatedRouteRoute,
+  getParentRoute: () => MainRouteRoute,
 } as any)
-const AuthenticatedWardrobeRoute = AuthenticatedWardrobeRouteImport.update({
+const MainWardrobeRoute = MainWardrobeRouteImport.update({
   id: '/wardrobe',
   path: '/wardrobe',
-  getParentRoute: () => AuthenticatedRouteRoute,
+  getParentRoute: () => MainRouteRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/auth': typeof AuthRoute
-  '/stylist': typeof AuthenticatedStylistRoute
-  '/try-on': typeof AuthenticatedTryOnRoute
-  '/wardrobe': typeof AuthenticatedWardrobeRoute
+  '/stylist': typeof MainStylistRoute
+  '/try-on': typeof MainTryOnRoute
+  '/wardrobe': typeof MainWardrobeRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/auth': typeof AuthRoute
-  '/stylist': typeof AuthenticatedStylistRoute
-  '/try-on': typeof AuthenticatedTryOnRoute
-  '/wardrobe': typeof AuthenticatedWardrobeRoute
+  '/stylist': typeof MainStylistRoute
+  '/try-on': typeof MainTryOnRoute
+  '/wardrobe': typeof MainWardrobeRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
-  '/auth': typeof AuthRoute
-  '/_authenticated/stylist': typeof AuthenticatedStylistRoute
-  '/_authenticated/try-on': typeof AuthenticatedTryOnRoute
-  '/_authenticated/wardrobe': typeof AuthenticatedWardrobeRoute
+  '/_main': typeof MainRouteRouteWithChildren
+  '/_main/stylist': typeof MainStylistRoute
+  '/_main/try-on': typeof MainTryOnRoute
+  '/_main/wardrobe': typeof MainWardrobeRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/auth' | '/stylist' | '/try-on' | '/wardrobe'
+  fullPaths: '/' | '/stylist' | '/try-on' | '/wardrobe'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/auth' | '/stylist' | '/try-on' | '/wardrobe'
+  to: '/' | '/stylist' | '/try-on' | '/wardrobe'
   id:
     | '__root__'
     | '/'
-    | '/_authenticated'
-    | '/auth'
-    | '/_authenticated/stylist'
-    | '/_authenticated/try-on'
-    | '/_authenticated/wardrobe'
+    | '/_main'
+    | '/_main/stylist'
+    | '/_main/try-on'
+    | '/_main/wardrobe'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
-  AuthRoute: typeof AuthRoute
+  MainRouteRoute: typeof MainRouteRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -99,63 +88,56 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_authenticated': {
-      id: '/_authenticated'
+    '/_main': {
+      id: '/_main'
       path: ''
       fullPath: '/'
-      preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      preLoaderRoute: typeof MainRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/auth': {
-      id: '/auth'
-      path: '/auth'
-      fullPath: '/auth'
-      preLoaderRoute: typeof AuthRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/_authenticated/stylist': {
-      id: '/_authenticated/stylist'
+    '/_main/stylist': {
+      id: '/_main/stylist'
       path: '/stylist'
       fullPath: '/stylist'
-      preLoaderRoute: typeof AuthenticatedStylistRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+      preLoaderRoute: typeof MainStylistRouteImport
+      parentRoute: typeof MainRouteRoute
     }
-    '/_authenticated/try-on': {
-      id: '/_authenticated/try-on'
+    '/_main/try-on': {
+      id: '/_main/try-on'
       path: '/try-on'
       fullPath: '/try-on'
-      preLoaderRoute: typeof AuthenticatedTryOnRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+      preLoaderRoute: typeof MainTryOnRouteImport
+      parentRoute: typeof MainRouteRoute
     }
-    '/_authenticated/wardrobe': {
-      id: '/_authenticated/wardrobe'
+    '/_main/wardrobe': {
+      id: '/_main/wardrobe'
       path: '/wardrobe'
       fullPath: '/wardrobe'
-      preLoaderRoute: typeof AuthenticatedWardrobeRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+      preLoaderRoute: typeof MainWardrobeRouteImport
+      parentRoute: typeof MainRouteRoute
     }
   }
 }
 
-interface AuthenticatedRouteRouteChildren {
-  AuthenticatedStylistRoute: typeof AuthenticatedStylistRoute
-  AuthenticatedTryOnRoute: typeof AuthenticatedTryOnRoute
-  AuthenticatedWardrobeRoute: typeof AuthenticatedWardrobeRoute
+interface MainRouteRouteChildren {
+  MainStylistRoute: typeof MainStylistRoute
+  MainTryOnRoute: typeof MainTryOnRoute
+  MainWardrobeRoute: typeof MainWardrobeRoute
 }
 
-const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
-  AuthenticatedStylistRoute: AuthenticatedStylistRoute,
-  AuthenticatedTryOnRoute: AuthenticatedTryOnRoute,
-  AuthenticatedWardrobeRoute: AuthenticatedWardrobeRoute,
+const MainRouteRouteChildren: MainRouteRouteChildren = {
+  MainStylistRoute: MainStylistRoute,
+  MainTryOnRoute: MainTryOnRoute,
+  MainWardrobeRoute: MainWardrobeRoute,
 }
 
-const AuthenticatedRouteRouteWithChildren =
-  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+const MainRouteRouteWithChildren = MainRouteRoute._addFileChildren(
+  MainRouteRouteChildren,
+)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
-  AuthRoute: AuthRoute,
+  MainRouteRoute: MainRouteRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

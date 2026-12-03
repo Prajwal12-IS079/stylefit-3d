@@ -44,3 +44,9 @@ export async function detectItem(imageUrl: string): Promise<Detected> {
   const colour = (parsed.colour ?? "unknown").toLowerCase().slice(0, 40);
   return { category, colour };
 }
+
+// Stored owner id is a hash of the device key, so the raw key never sits in the database.
+export async function ownerHash(key: string): Promise<string> {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`styled:${key}`));
+  return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
+}

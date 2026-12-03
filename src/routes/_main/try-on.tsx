@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { wardrobeQuery } from "@/lib/wardrobe-query";
 import { suggestOutfits } from "@/lib/outfits";
 
-export const Route = createFileRoute("/_authenticated/try-on")({
+export const Route = createFileRoute("/_main/try-on")({
   validateSearch: (s: Record<string, unknown>): { look?: number } => {
     const n = Number(s["look"]);
     return Number.isFinite(n) ? { look: n } : {};

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { wardrobeQuery } from "@/lib/wardrobe-query";
 import { suggestOutfits, type Outfit } from "@/lib/outfits";
 
-export const Route = createFileRoute("/_authenticated/stylist")({
+export const Route = createFileRoute("/_main/stylist")({
   head: () => ({
     meta: [
       { title: "Stylist — Styled" },

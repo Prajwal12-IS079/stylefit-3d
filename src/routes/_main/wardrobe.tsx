@@ -3,12 +3,12 @@ import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-q
 import { useServerFn } from "@tanstack/react-start";
 import { useRef } from "react";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
+import { getDeviceKey } from "@/lib/device-key";
 import { addWardrobeItem } from "@/lib/wardrobe.functions";
 import { wardrobeQuery } from "@/lib/wardrobe-query";
 import { ItemTile } from "@/components/styled/ItemTile";
 
-export const Route = createFileRoute("/_authenticated/wardrobe")({
+export const Route = createFileRoute("/_main/wardrobe")({
   head: () => ({
     meta: [
       { title: "Wardrobe — Styled" },
@@ -35,13 +35,10 @@ function WardrobePage() {
 
   const upload = useMutation({
     mutationFn: async (file: File) => {
-      const { data: u } = await supabase.auth.getUser();
-      if (!u.user) throw new Error("Please sign in again.");
-      const ext = file.name.split(".").pop()?.toLowerCase() ?? "jpg";
-      const path = `${u.user.id}/${crypto.randomUUID()}.${ext}`;
-      const { error } = await supabase.storage.from("wardrobe").upload(path, file, { contentType: file.type });
-      if (error) throw new Error("Upload failed. Please try another photo.");
-      return add({ data: { path } });
+      const fd = new FormData();
+      fd.append("key", getDeviceKey());
+      fd.append("file", file);
+      return add({ data: fd });
     },
     onSuccess: (d) => {
       toast.success(`Added: ${d.colour} ${d.category}`);

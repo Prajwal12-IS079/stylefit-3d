@@ -21,7 +21,8 @@ export type Database = {
           created_at: string
           id: string
           image_url: string
-          user_id: string
+          owner_key: string | null
+          user_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -30,7 +31,8 @@ export type Database = {
           created_at?: string
           id?: string
           image_url: string
-          user_id?: string
+          owner_key?: string | null
+          user_id?: string | null
         }
         Update: {
           category?: string
@@ -38,7 +40,8 @@ export type Database = {
           created_at?: string
           id?: string
           image_url?: string
-          user_id?: string
+          owner_key?: string | null
+          user_id?: string | null
         }
         Relationships: []
       }
