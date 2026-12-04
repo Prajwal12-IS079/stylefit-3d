@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getDeviceKey } from "@/lib/device-key";
 import { prepareLiveGarment, tryOnUploaded } from "@/lib/wardrobe.functions";
-import { drawGarment, drawGarment3D, makeTransparent, type Pt } from "@/lib/live-overlay";
+import { drawGarment, drawGarmentFull, makeTransparent, measureGarment, type Pt, type Shape } from "@/lib/live-overlay";
 
 export const Route = createFileRoute("/_main/live")({
   head: () => ({
@@ -28,6 +28,7 @@ function LivePage() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const garmentImg = useRef<HTMLCanvasElement | null>(null);
+  const shapeRef = useRef<Shape>({ left: 0, right: 1, sleeveV: 0 });
   const [garment, setGarment] = useState<Garment | null>(null);
   const [cam, setCam] = useState<CamState>("idle");
   const [tracking, setTracking] = useState<"loading" | "ready" | "failed">("loading");
@@ -118,7 +119,7 @@ function LivePage() {
                 const s = smooth?.[i] ?? p;
                 return { x: s.x + (p.x - s.x) * 0.5, y: s.y + (p.y - s.y) * 0.5, z: p.z ?? 0, visibility: p.visibility };
               }) : px;
-              on = modeRef.current === "3d" ? drawGarment3D(ctx, g, smooth, meta.category) : drawGarment(ctx, g, smooth, meta.category);
+              on = modeRef.current === "3d" ? drawGarmentFull(ctx, g, shapeRef.current, smooth, meta.category) : drawGarment(ctx, g, smooth, meta.category);
             } else smooth = null;
           }
           if (on !== lastOn) { lastOn = on; setOnBody(on); }
@@ -137,7 +138,9 @@ function LivePage() {
       fd.append("file", file);
       const res = await prepare({ data: fd });
       if ("error" in res) throw new Error(res.error);
-      garmentImg.current = await makeTransparent(res.cutout);
+      const cut = await makeTransparent(res.cutout);
+      shapeRef.current = measureGarment(cut);
+      garmentImg.current = cut;
       return { file, ...res };
     },
     onSuccess: (g) => { setGarment(g); photo.reset(); },
@@ -228,6 +231,15 @@ function LivePage() {
             </div>
             <button type="button" onClick={stopCamera}
               className="border border-primary-foreground bg-primary/60 px-3 py-2 text-[11px] uppercase tracking-[0.2em] text-primary-foreground">Stop camera</button>
+          </div>
+        )}
+        {cam === "live" && garment && !onBody && garment.category !== "shoes" && tracking === "ready" && (
+          <div aria-hidden className="pointer-events-none absolute inset-0 grid place-items-center">
+            <svg viewBox="0 0 100 133" className="h-[85%] text-primary-foreground" fill="none" stroke="currentColor" strokeWidth="0.8" strokeDasharray="2 1.5">
+              <circle cx="50" cy="22" r="11" />
+              <path d="M30 42 Q50 36 70 42 L80 75 L73 77 L68 58 L68 128 L32 128 L32 58 L27 77 L20 75 Z" />
+            </svg>
+            <p className="absolute bottom-14 text-sm uppercase tracking-[0.25em] text-primary-foreground">Step back</p>
           </div>
         )}
         {cam === "live" && (

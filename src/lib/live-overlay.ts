@@ -165,3 +165,109 @@ export function drawGarment3D(ctx: CanvasRenderingContext2D, g: HTMLCanvasElemen
   ctx.drawImage(layer, 0, 0);
   return true;
 }
+
+// Measures where the torso ends and the sleeves begin in the cut-out (fractions of width/height).
+export type Shape = { left: number; right: number; sleeveV: number };
+export function measureGarment(g: HTMLCanvasElement): Shape {
+  const ctx = g.getContext("2d")!;
+  const { width: W, height: H } = g;
+  const d = ctx.getImageData(0, 0, W, H).data;
+  const opaque = (x: number, y: number) => (d[(y * W + x) * 4 + 3] ?? 0) > 40;
+  const row = Math.floor(H * 0.85);
+  let l = 0, r = W - 1;
+  while (l < W && !opaque(l, row)) l++;
+  while (r > 0 && !opaque(r, row)) r--;
+  const left = l / W, right = r / W;
+  if (left < 0.12 || 1 - right < 0.12 || r <= l) return { left: 0, right: 1, sleeveV: 0 };
+  const col = Math.floor(l / 2);
+  let maxY = 0;
+  for (let y = 0; y < H; y++) if (opaque(col, y)) maxY = y;
+  return { left, right, sleeveV: Math.max(0.15, Math.min(0.6, maxY / H + 0.05)) };
+}
+
+// Full fit: torso bends over the body and each sleeve follows shoulder → elbow → wrist.
+export function drawGarmentFull(ctx: CanvasRenderingContext2D, g: HTMLCanvasElement, shape: Shape, lm: Pt[], category: string): boolean {
+  if (category === "bottom" || category === "shoes" || shape.sleeveV === 0) return drawGarment3D(ctx, g, lm, category);
+  const ls = lm[11], rs = lm[12], lh = lm[23], rh = lm[24];
+  if (!ls || !rs || !lh || !rh) return false;
+  const seen = (p?: Pt) => !!p && (p.visibility ?? 1) > 0.5;
+  if (!seen(ls) || !seen(rs)) return false;
+  const sDir = { x: ls.x - rs.x, y: ls.y - rs.y };
+  const sw = Math.hypot(sDir.x, sDir.y) || 1;
+  const up = { x: sDir.y / sw, y: -sDir.x / sw };
+  const sMid = mid(rs, ls), hMid = mid(rh, lh);
+  const down = { x: hMid.x - sMid.x, y: hMid.y - sMid.y };
+  const len = category === "dress" ? 1.4 : category === "outerwear" ? 0.3 : 0.15;
+  const tl = add(add(rs, sDir, -0.14), up, sw * 0.18), tr = add(add(ls, sDir, 0.14), up, sw * 0.18);
+  const bMid = add(hMid, down, len);
+  const half = { x: sDir.x * 0.62, y: sDir.y * 0.62 };
+  const bl = add(bMid, half, -1), br = add(bMid, half, 1);
+  const W = ctx.canvas.width, H = ctx.canvas.height;
+  if (!layer) layer = document.createElement("canvas");
+  if (layer.width !== W || layer.height !== H) { layer.width = W; layer.height = H; }
+  const lc = layer.getContext("2d")!;
+  lc.clearRect(0, 0, W, H);
+  const gw = g.width, gh = g.height;
+  const s = (u: number, v: number): V => ({ x: u * gw, y: v * gh });
+  const scale = Math.hypot(tr.x - tl.x, tr.y - tl.y) / ((shape.right - shape.left) * gw);
+  const yaw = Math.max(-1, Math.min(1, ((ls.z ?? 0) - (rs.z ?? 0)) / sw));
+
+  // Sleeves first so the torso covers the seam.
+  const sleeve = (sh: Pt, el: Pt | undefined, wr: Pt | undefined, outer: number, inner: number, start: V) => {
+    if (!el || !seen(el)) return;
+    const end = wr && seen(wr) ? wr : add(el, { x: el.x - sh.x, y: el.y - sh.y }, 1);
+    const path: V[] = [start, el, end];
+    const seg0 = Math.hypot(el.x - start.x, el.y - start.y), seg1 = Math.hypot(end.x - el.x, end.y - el.y);
+    const want = Math.min(seg0 + seg1, Math.abs(inner - outer) * gw * scale * 1.1);
+    const along = (dd: number): { p: V; n: V } => {
+      const i = dd <= seg0 ? 0 : 1;
+      const t = i === 0 ? dd / (seg0 || 1) : (dd - seg0) / (seg1 || 1);
+      const a = path[i]!, b = path[i + 1]!;
+      const dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1;
+      return { p: lerp(a, b, Math.min(1, t)), n: { x: -dy / l, y: dx / l } };
+    };
+    const width = shape.sleeveV * gh * scale;
+    const M = 8, Nv = 3;
+    const pt = (k: number, j: number): V => {
+      const { p, n } = along((k / M) * want);
+      const off = (j / Nv - 0.5) * width * (1 - (k / M) * 0.3);
+      const sign = n.x * up.x + n.y * up.y > 0 ? 1 : -1; // sleeve's top edge stays on the outside
+      return add(p, n, -off * sign);
+    };
+    const su = (kk: number) => inner + (outer - inner) * (kk / M);
+    const sv = (jj: number) => (jj / Nv) * shape.sleeveV;
+    for (let k = 0; k < M; k++) for (let j = 0; j < Nv; j++) {
+      tri(lc, g, [s(su(k), sv(j)), s(su(k + 1), sv(j)), s(su(k + 1), sv(j + 1))], [pt(k, j), pt(k + 1, j), pt(k + 1, j + 1)]);
+      tri(lc, g, [s(su(k), sv(j)), s(su(k + 1), sv(j + 1)), s(su(k), sv(j + 1))], [pt(k, j), pt(k + 1, j + 1), pt(k, j + 1)]);
+    }
+  };
+  sleeve(rs, lm[14], lm[16], 0, shape.left + 0.02, add(rs, up, sw * 0.05));
+  sleeve(ls, lm[13], lm[15], 1, shape.right - 0.02, add(ls, up, sw * 0.05));
+
+  const N = 8;
+  const at = (u: number, v: number): V => {
+    const bend = u + Math.sin(u * Math.PI) * yaw * 0.12 * (u - 0.5) * 2;
+    const p = lerp(lerp(tl, tr, bend), lerp(bl, br, bend), v);
+    return add(p, up, Math.sin(u * Math.PI) * sw * 0.03 * (1 - v));
+  };
+  const tu = (u: number) => shape.left + (shape.right - shape.left) * u;
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+    const u0 = i / N, u1 = (i + 1) / N, v0 = j / N, v1 = (j + 1) / N;
+    tri(lc, g, [s(tu(u0), v0), s(tu(u1), v0), s(tu(u1), v1)], [at(u0, v0), at(u1, v0), at(u1, v1)]);
+    tri(lc, g, [s(tu(u0), v0), s(tu(u1), v1), s(tu(u0), v1)], [at(u0, v0), at(u1, v1), at(u0, v1)]);
+  }
+  const left = lerp(tl, bl, 0.5), right = lerp(tr, br, 0.5);
+  const grad = lc.createLinearGradient(left.x, left.y, right.x, right.y);
+  const hc = 0.5 - yaw * 0.3;
+  grad.addColorStop(0, "rgba(0,0,0,0.32)");
+  grad.addColorStop(Math.max(0.05, hc - 0.2), "rgba(0,0,0,0.05)");
+  grad.addColorStop(hc, "rgba(255,255,255,0.10)");
+  grad.addColorStop(Math.min(0.95, hc + 0.2), "rgba(0,0,0,0.05)");
+  grad.addColorStop(1, "rgba(0,0,0,0.32)");
+  lc.globalCompositeOperation = "source-atop";
+  lc.fillStyle = grad;
+  lc.fillRect(0, 0, W, H);
+  lc.globalCompositeOperation = "source-over";
+  ctx.drawImage(layer, 0, 0);
+  return true;
+}
