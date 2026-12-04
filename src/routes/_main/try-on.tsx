@@ -62,6 +62,14 @@ function TryOnPage() {
     }
   }, []);
 
+  const stopCamera = useCallback(() => {
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current = null;
+    if (video.current) video.current.srcObject = null;
+    setCountdown(null);
+    setCam("idle");
+  }, []);
+
   useEffect(() => {
     // Start right away only if permission was already granted; otherwise wait for a tap.
     navigator.permissions
@@ -168,6 +176,12 @@ function TryOnPage() {
                   )}
                 </div>
               </div>
+            )}
+            {cam === "live" && countdown === null && (
+              <button type="button" onClick={stopCamera}
+                className="absolute right-2 top-2 border border-primary-foreground bg-primary/60 px-2 py-1 text-[10px] uppercase tracking-[0.2em] text-primary-foreground">
+                Stop camera
+              </button>
             )}
             {countdown !== null && (
               <div className="absolute inset-0 grid place-items-center bg-primary/45">

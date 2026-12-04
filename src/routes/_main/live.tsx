@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getDeviceKey } from "@/lib/device-key";
 import { prepareLiveGarment, tryOnUploaded } from "@/lib/wardrobe.functions";
-import { drawGarment, makeTransparent, type Pt } from "@/lib/live-overlay";
+import { drawGarment, drawGarment3D, makeTransparent, type Pt } from "@/lib/live-overlay";
 
 export const Route = createFileRoute("/_main/live")({
   head: () => ({
@@ -32,6 +32,9 @@ function LivePage() {
   const [cam, setCam] = useState<CamState>("idle");
   const [tracking, setTracking] = useState<"loading" | "ready" | "failed">("loading");
   const [onBody, setOnBody] = useState(false);
+  const [mode, setMode] = useState<"3d" | "flat">("3d");
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
   const input = useRef<HTMLInputElement>(null);
   const prepare = useServerFn(prepareLiveGarment);
   const hd = useServerFn(tryOnUploaded);
@@ -48,6 +51,14 @@ function LivePage() {
       const name = e instanceof DOMException ? e.name : "";
       setCam(name === "NotAllowedError" || name === "SecurityError" ? "denied" : "unavailable");
     }
+  }, []);
+
+  const stopCamera = useCallback(() => {
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current = null;
+    if (video.current) video.current.srcObject = null;
+    canvas.current?.getContext("2d")?.clearRect(0, 0, canvas.current.width, canvas.current.height);
+    setCam("idle");
   }, []);
 
   useEffect(() => {
@@ -68,7 +79,7 @@ function LivePage() {
     let raf = 0;
     let stop = false;
     let landmarker: { detectForVideo: (v: HTMLVideoElement, t: number) => { landmarks: Pt[][] }; close: () => void } | null = null;
-    let smooth: Pt[] | null = null;
+    let smooth: (Pt & { z: number })[] | null = null;
     let lastOn = false;
     (async () => {
       try {
@@ -101,13 +112,13 @@ function LivePage() {
             const res = landmarker.detectForVideo(v, performance.now());
             const raw = res.landmarks[0];
             if (raw) {
-              const px = raw.map((p) => ({ x: p.x * c.width, y: p.y * c.height, visibility: p.visibility ?? 1 }));
+              const px = raw.map((p) => ({ x: p.x * c.width, y: p.y * c.height, visibility: p.visibility ?? 1, z: (p.z ?? 0) * c.width }));
               // Light smoothing so the garment doesn't jitter.
               smooth = smooth ? px.map((p, i) => {
                 const s = smooth?.[i] ?? p;
-                return { x: s.x + (p.x - s.x) * 0.5, y: s.y + (p.y - s.y) * 0.5, visibility: p.visibility };
+                return { x: s.x + (p.x - s.x) * 0.5, y: s.y + (p.y - s.y) * 0.5, z: p.z ?? 0, visibility: p.visibility };
               }) : px;
-              on = drawGarment(ctx, g, smooth, meta.category);
+              on = modeRef.current === "3d" ? drawGarment3D(ctx, g, smooth, meta.category) : drawGarment(ctx, g, smooth, meta.category);
             } else smooth = null;
           }
           if (on !== lastOn) { lastOn = on; setOnBody(on); }
@@ -205,6 +216,18 @@ function LivePage() {
                 </button>
               )}
             </div>
+          </div>
+        )}
+        {cam === "live" && (
+          <div className="absolute inset-x-3 top-3 flex justify-between gap-2">
+            <div role="group" aria-label="Fit style" className="flex border border-primary-foreground bg-primary/60 text-[11px] uppercase tracking-[0.2em] text-primary-foreground">
+              {(["3d", "flat"] as const).map((m) => (
+                <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)}
+                  className={`px-3 py-2 ${mode === m ? "bg-primary-foreground text-primary" : ""}`}>{m === "3d" ? "3D fit" : "Flat"}</button>
+              ))}
+            </div>
+            <button type="button" onClick={stopCamera}
+              className="border border-primary-foreground bg-primary/60 px-3 py-2 text-[11px] uppercase tracking-[0.2em] text-primary-foreground">Stop camera</button>
           </div>
         )}
         {cam === "live" && (
