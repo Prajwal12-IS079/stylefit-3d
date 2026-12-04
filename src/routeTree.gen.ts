@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as MainRouteRouteImport } from './routes/_main/route'
+import { Route as MainLiveRouteImport } from './routes/_main/live'
 import { Route as MainStylistRouteImport } from './routes/_main/stylist'
 import { Route as MainTryOnRouteImport } from './routes/_main/try-on'
 import { Route as MainWardrobeRouteImport } from './routes/_main/wardrobe'
@@ -23,6 +24,11 @@ const IndexRoute = IndexRouteImport.update({
 const MainRouteRoute = MainRouteRouteImport.update({
   id: '/_main',
   getParentRoute: () => rootRouteImport,
+} as any)
+const MainLiveRoute = MainLiveRouteImport.update({
+  id: '/live',
+  path: '/live',
+  getParentRoute: () => MainRouteRoute,
 } as any)
 const MainStylistRoute = MainStylistRouteImport.update({
   id: '/stylist',
@@ -42,12 +48,14 @@ const MainWardrobeRoute = MainWardrobeRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/live': typeof MainLiveRoute
   '/stylist': typeof MainStylistRoute
   '/try-on': typeof MainTryOnRoute
   '/wardrobe': typeof MainWardrobeRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/live': typeof MainLiveRoute
   '/stylist': typeof MainStylistRoute
   '/try-on': typeof MainTryOnRoute
   '/wardrobe': typeof MainWardrobeRoute
@@ -56,19 +64,21 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_main': typeof MainRouteRouteWithChildren
+  '/_main/live': typeof MainLiveRoute
   '/_main/stylist': typeof MainStylistRoute
   '/_main/try-on': typeof MainTryOnRoute
   '/_main/wardrobe': typeof MainWardrobeRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/stylist' | '/try-on' | '/wardrobe'
+  fullPaths: '/' | '/live' | '/stylist' | '/try-on' | '/wardrobe'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/stylist' | '/try-on' | '/wardrobe'
+  to: '/' | '/live' | '/stylist' | '/try-on' | '/wardrobe'
   id:
     | '__root__'
     | '/'
     | '/_main'
+    | '/_main/live'
     | '/_main/stylist'
     | '/_main/try-on'
     | '/_main/wardrobe'
@@ -95,6 +105,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MainRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_main/live': {
+      id: '/_main/live'
+      path: '/live'
+      fullPath: '/live'
+      preLoaderRoute: typeof MainLiveRouteImport
+      parentRoute: typeof MainRouteRoute
+    }
     '/_main/stylist': {
       id: '/_main/stylist'
       path: '/stylist'
@@ -120,12 +137,14 @@ declare module '@tanstack/react-router' {
 }
 
 interface MainRouteRouteChildren {
+  MainLiveRoute: typeof MainLiveRoute
   MainStylistRoute: typeof MainStylistRoute
   MainTryOnRoute: typeof MainTryOnRoute
   MainWardrobeRoute: typeof MainWardrobeRoute
 }
 
 const MainRouteRouteChildren: MainRouteRouteChildren = {
+  MainLiveRoute: MainLiveRoute,
   MainStylistRoute: MainStylistRoute,
   MainTryOnRoute: MainTryOnRoute,
   MainWardrobeRoute: MainWardrobeRoute,

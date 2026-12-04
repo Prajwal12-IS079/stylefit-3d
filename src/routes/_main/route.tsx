@@ -10,6 +10,7 @@ const tabs = [
   { to: "/wardrobe", label: "Wardrobe" },
   { to: "/stylist", label: "Stylist" },
   { to: "/try-on", label: "Try-on" },
+  { to: "/live", label: "Live" },
 ] as const;
 
 function Layout() {
@@ -20,7 +21,7 @@ function Layout() {
       </header>
       <Outlet />
       <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-foreground bg-background">
-        <div className="mx-auto grid max-w-3xl grid-cols-3">
+        <div className="mx-auto grid max-w-3xl grid-cols-4">
           {tabs.map((t) => (
             <Link
               key={t.to}

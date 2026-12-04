@@ -95,3 +95,45 @@ export const tryOnOutfit = createServerFn({ method: "POST" })
       return { error: "The try-on couldn't be generated. Please retry." };
     }
   });
+
+const imageFile = (v: FormDataEntryValue | null, max: number) => {
+  if (!(v instanceof File) || !v.type.startsWith("image/") || v.size > max) throw new Error("Please choose an image under 10 MB");
+  return v;
+};
+
+export const prepareLiveGarment = createServerFn({ method: "POST" })
+  .inputValidator((d) => {
+    if (!(d instanceof FormData)) throw new Error("Invalid upload");
+    return { key: keySchema.parse(d.get("key")), file: imageFile(d.get("file"), 10_000_000) };
+  })
+  .handler(async ({ data }): Promise<{ cutout: string; category: string; colour: string } | { error: string }> => {
+    const { blobToDataUrl, cutoutGarment } = await import("./wardrobe.server");
+    try {
+      const [cutout, detected] = await Promise.all([
+        cutoutGarment(data.file),
+        detectItem(await blobToDataUrl(data.file)),
+      ]);
+      return { cutout, ...detected };
+    } catch (e) {
+      console.error("garment prep failed", e);
+      return { error: "We couldn't read that photo. Please try another." };
+    }
+  });
+
+export const tryOnUploaded = createServerFn({ method: "POST" })
+  .inputValidator((d) => {
+    if (!(d instanceof FormData)) throw new Error("Invalid request");
+    return {
+      key: keySchema.parse(d.get("key")),
+      frame: imageFile(d.get("frame"), 8_000_000),
+      garment: imageFile(d.get("garment"), 10_000_000),
+    };
+  })
+  .handler(async ({ data }): Promise<{ image: string } | { error: string }> => {
+    try {
+      return { image: await generateTryOn(data.frame, [data.garment]) };
+    } catch (e) {
+      console.error("live try-on failed", e);
+      return { error: "The photo-real version couldn't be made. Please retry." };
+    }
+  });

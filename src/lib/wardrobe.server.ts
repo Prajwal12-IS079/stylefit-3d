@@ -69,3 +69,30 @@ export async function generateTryOn(person: Blob, garments: Blob[]): Promise<str
   if (!b64) throw new Error("No image returned");
   return `data:image/jpeg;base64,${b64}`;
 }
+
+export async function blobToDataUrl(b: Blob): Promise<string> {
+  const bytes = new Uint8Array(await b.arrayBuffer());
+  let s = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return `data:${b.type || "image/jpeg"};base64,${btoa(s)}`;
+}
+
+// Turns any clothing photo into a flat, front-facing cut-out on pure white, for the live overlay.
+export async function cutoutGarment(photo: Blob): Promise<string> {
+  const { editImageStream } = await import("@lovable.dev/ai-gateway");
+  const stream = await editImageStream({
+    model: "openai/gpt-image-2.5-sunburst",
+    image: [photo],
+    prompt:
+      "Extract only the main clothing item from this photo. Show it alone, perfectly front-facing, flat-lay as if on an invisible mannequin, centred, filling the frame, symmetrical, no person, no hanger, no shadows, on a pure solid white (#FFFFFF) background. Keep its exact colour, pattern, print, logo and fabric texture.",
+    size: "1024x1024",
+    quality: "medium",
+    output_format: "png",
+  });
+  let b64 = "";
+  for await (const ev of stream) {
+    if (ev.type === "image_edit.completed") b64 = ev.b64_json;
+  }
+  if (!b64) throw new Error("No image returned");
+  return `data:image/png;base64,${b64}`;
+}
