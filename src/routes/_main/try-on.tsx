@@ -32,6 +32,9 @@ export const Route = createFileRoute("/_main/try-on")({
 
 type CamState = "idle" | "asking" | "live" | "denied" | "unavailable";
 
+const COUNTDOWN_FROM = 5;
+const RING = 2 * Math.PI * 45;
+
 function TryOnPage() {
   const { data: items } = useSuspenseQuery(wardrobeQuery);
   const { look } = Route.useSearch();
@@ -42,6 +45,7 @@ function TryOnPage() {
   const video = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const [cam, setCam] = useState<CamState>("idle");
+  const [countdown, setCountdown] = useState<number | null>(null);
   const tryOn = useServerFn(tryOnOutfit);
 
   const startCamera = useCallback(async () => {
@@ -91,6 +95,26 @@ function TryOnPage() {
     },
   });
 
+  const mutateRef = useRef<() => void>(() => {});
+  mutateRef.current = () => gen.mutate();
+
+  useEffect(() => {
+    if (countdown === null) return;
+    if (countdown <= 0) {
+      setCountdown(null);
+      mutateRef.current();
+      return;
+    }
+    const t = setTimeout(() => setCountdown((c) => (c === null ? null : c - 1)), 1000);
+    return () => clearTimeout(t);
+  }, [countdown]);
+
+  const startCountdown = () => {
+    if (cam !== "live" || !outfit || outfit.items.length === 0) return;
+    gen.reset();
+    setCountdown(COUNTDOWN_FROM);
+  };
+
   const camMessage: Partial<Record<CamState, string>> = {
     denied: "Camera access is blocked. To try looks on, allow the camera for this site in your browser settings, then tap below.",
     unavailable: "We couldn't find a camera on this device.",
@@ -108,7 +132,7 @@ function TryOnPage() {
             role="tab"
             aria-selected={i === idx}
             type="button"
-            onClick={() => { gen.reset(); navigate({ to: ".", search: { look: i } }); }}
+            onClick={() => { gen.reset(); setCountdown(null); navigate({ to: ".", search: { look: i } }); }}
             className={`px-2 py-3 text-[11px] uppercase tracking-[0.15em] ${i === idx ? "bg-primary text-primary-foreground" : ""}`}
           >
             0{i + 1} {l.title.replace("The ", "")}
@@ -145,6 +169,23 @@ function TryOnPage() {
                 </div>
               </div>
             )}
+            {countdown !== null && (
+              <div className="absolute inset-0 grid place-items-center bg-primary/45">
+                <div className="flex flex-col items-center gap-3">
+                  <div className="relative h-32 w-32">
+                    <svg viewBox="0 0 100 100" className="h-32 w-32 -rotate-90 text-primary-foreground">
+                      <circle cx="50" cy="50" r="45" fill="none" stroke="currentColor" strokeOpacity="0.35" strokeWidth="2.5" />
+                      <circle cx="50" cy="50" r="45" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"
+                        strokeDasharray={RING} strokeDashoffset={RING * (1 - countdown / COUNTDOWN_FROM)} />
+                    </svg>
+                    <span className="absolute inset-0 grid place-items-center font-display text-5xl text-primary-foreground">
+                      {countdown}
+                    </span>
+                  </div>
+                  <p className="text-[11px] uppercase tracking-[0.2em] text-primary-foreground">Hold still</p>
+                </div>
+              </div>
+            )}
           </div>
           <figcaption className="mt-2 text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Live</figcaption>
         </figure>
@@ -171,15 +212,24 @@ function TryOnPage() {
           <div className="grid grid-cols-2 gap-2">
             <a href={gen.data} download={`styled-look-${idx + 1}.jpg`}
               className="bg-primary py-4 text-center text-xs uppercase tracking-[0.2em] text-primary-foreground">Save</a>
-            <button type="button" onClick={() => gen.mutate()}
-              className="border border-foreground py-4 text-xs uppercase tracking-[0.2em]">Retry</button>
+            <button type="button" onClick={() => (countdown !== null ? setCountdown(null) : startCountdown())}
+              disabled={cam !== "live"}
+              className="border border-foreground py-4 text-xs uppercase tracking-[0.2em]">
+              {countdown !== null ? "Cancel" : "Retry"}
+            </button>
           </div>
         ) : (
-          <button type="button" onClick={() => gen.mutate()}
+          <button type="button"
+            onClick={() => (countdown !== null ? setCountdown(null) : startCountdown())}
             disabled={gen.isPending || cam !== "live" || !outfit || outfit.items.length === 0}
             className="w-full bg-accent py-4 text-xs uppercase tracking-[0.2em] text-accent-foreground disabled:opacity-50">
-            {gen.isPending ? "Generating…" : gen.error ? "Retry" : "Try it on"}
+            {gen.isPending ? "Generating…" : countdown !== null ? "Cancel" : gen.error ? "Retry" : "Try it on"}
           </button>
+        )}
+        {countdown !== null && (
+          <p className="text-center text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+            Photo taken in {countdown}s
+          </p>
         )}
       </div>
     </section>
