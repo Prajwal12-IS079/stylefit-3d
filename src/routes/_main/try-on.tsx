@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate, type ErrorComponentProps } from "@tanstack/react-router";
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
+import { cameraError, openCamera } from "@/lib/camera";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { wardrobeQuery } from "@/lib/wardrobe-query";
 import { suggestOutfits } from "@/lib/outfits";
@@ -30,7 +31,7 @@ export const Route = createFileRoute("/_main/try-on")({
   component: TryOnPage,
 });
 
-type CamState = "idle" | "asking" | "live" | "denied" | "unavailable";
+type CamState = "idle" | "asking" | "live" | "denied" | "busy" | "unavailable";
 
 const COUNTDOWN_FROM = 5;
 const RING = 2 * Math.PI * 45;
@@ -52,13 +53,12 @@ function TryOnPage() {
     if (!navigator.mediaDevices?.getUserMedia) return setCam("unavailable");
     setCam("asking");
     try {
-      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+      const s = await openCamera(video.current, undefined);
       streamRef.current = s;
-      if (video.current) video.current.srcObject = s;
       setCam("live");
     } catch (e) {
-      const name = e instanceof DOMException ? e.name : "";
-      setCam(name === "NotAllowedError" || name === "SecurityError" ? "denied" : "unavailable");
+      setCam(cameraError(e));
     }
   }, []);
 
@@ -125,6 +125,7 @@ function TryOnPage() {
 
   const camMessage: Partial<Record<CamState, string>> = {
     denied: "Camera access is blocked. To try looks on, allow the camera for this site in your browser settings, then tap below.",
+    busy: "Your camera is being used by another app or tab. Close it, then try again.",
     unavailable: "We couldn't find a camera on this device.",
   };
 

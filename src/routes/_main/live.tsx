@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
+import { cameraError, openCamera } from "@/lib/camera";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getDeviceKey } from "@/lib/device-key";
 import { prepareLiveGarment, tryOnUploaded } from "@/lib/wardrobe.functions";
@@ -21,7 +22,7 @@ export const Route = createFileRoute("/_main/live")({
 });
 
 type Garment = { file: File; cutout: string; category: string; colour: string };
-type CamState = "idle" | "asking" | "live" | "denied" | "unavailable";
+type CamState = "idle" | "asking" | "live" | "denied" | "busy" | "unavailable";
 
 function LivePage() {
   const video = useRef<HTMLVideoElement>(null);
@@ -44,13 +45,12 @@ function LivePage() {
     if (!navigator.mediaDevices?.getUserMedia) return setCam("unavailable");
     setCam("asking");
     try {
-      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: 960, height: 1280 }, audio: false });
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+      const s = await openCamera(video.current, { width: 960, height: 1280 });
       streamRef.current = s;
-      if (video.current) video.current.srcObject = s;
       setCam("live");
     } catch (e) {
-      const name = e instanceof DOMException ? e.name : "";
-      setCam(name === "NotAllowedError" || name === "SecurityError" ? "denied" : "unavailable");
+      setCam(cameraError(e));
     }
   }, []);
 
@@ -203,13 +203,14 @@ function LivePage() {
       </div>
 
       <div className="relative mt-4 aspect-[3/4] overflow-hidden bg-primary">
-        <video ref={video} autoPlay playsInline muted className="absolute h-px w-px opacity-0" />
+        <video ref={video} autoPlay playsInline muted className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-0" />
         <canvas ref={canvas} aria-label="Live camera with outfit" className="h-full w-full -scale-x-100 object-cover" />
         {cam !== "live" && (
           <div className="absolute inset-0 grid place-items-center p-6 text-center text-primary-foreground">
             <div>
               <p className="font-display text-xl">
                 {cam === "denied" ? "Camera access is blocked. Allow the camera for this site in your browser settings, then tap below."
+                  : cam === "busy" ? "Your camera is being used by another app or tab. Close it, then tap below."
                   : cam === "unavailable" ? "We couldn't find a camera on this device." : "Step into the mirror."}
               </p>
               {cam !== "unavailable" && (
