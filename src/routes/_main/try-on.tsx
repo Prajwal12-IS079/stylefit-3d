@@ -7,6 +7,14 @@ import { wardrobeQuery } from "@/lib/wardrobe-query";
 import { suggestOutfits } from "@/lib/outfits";
 import { tryOnOutfit } from "@/lib/wardrobe.functions";
 import { getDeviceKey } from "@/lib/device-key";
+import { useFullBody } from "@/lib/use-full-body";
+
+const POSES = [
+  { name: "The Column", tip: "Stand tall, feet hip-width, arms relaxed by your sides." },
+  { name: "The A-Line", tip: "Arms slightly away from your body so the sleeves read clearly." },
+  { name: "The Step Back", tip: "Move back until head to toes fit in the frame, about 2–3 m." },
+  { name: "The Face-Forward", tip: "Square your shoulders to the camera, chin level, good light in front." },
+];
 
 export const Route = createFileRoute("/_main/try-on")({
   validateSearch: (s: Record<string, unknown>): { look?: number } => {
@@ -48,6 +56,7 @@ function TryOnPage() {
   const [cam, setCam] = useState<CamState>("idle");
   const [countdown, setCountdown] = useState<number | null>(null);
   const tryOn = useServerFn(tryOnOutfit);
+  const fullBody = useFullBody(video, cam === "live");
 
   const startCamera = useCallback(async () => {
     if (!navigator.mediaDevices?.getUserMedia) return setCam("unavailable");
@@ -123,6 +132,14 @@ function TryOnPage() {
     setCountdown(COUNTDOWN_FROM);
   };
 
+  const autoRef = useRef(false);
+  useEffect(() => {
+    if (!fullBody) { autoRef.current = false; return; }
+    if (autoRef.current || countdown !== null || gen.isPending || gen.data) return;
+    autoRef.current = true;
+    startCountdown();
+  });
+
   const camMessage: Partial<Record<CamState, string>> = {
     denied: "Camera access is blocked. To try looks on, allow the camera for this site in your browser settings, then tap below.",
     busy: "Your camera is being used by another app or tab. Close it, then try again.",
@@ -184,6 +201,11 @@ function TryOnPage() {
                 Stop camera
               </button>
             )}
+            {cam === "live" && countdown === null && !gen.isPending && !gen.data && (
+              <p className="absolute inset-x-2 bottom-2 bg-primary/60 px-2 py-1 text-center text-[10px] uppercase tracking-[0.2em] text-primary-foreground">
+                {fullBody ? "Perfect — hold that pose" : "Step back · show head to toe"}
+              </p>
+            )}
             {countdown !== null && (
               <div className="absolute inset-0 grid place-items-center bg-primary/45">
                 <div className="flex flex-col items-center gap-3">
@@ -197,7 +219,8 @@ function TryOnPage() {
                       {countdown}
                     </span>
                   </div>
-                  <p className="text-[11px] uppercase tracking-[0.2em] text-primary-foreground">Hold still</p>
+                  <p className="font-display text-xl italic text-primary-foreground">Your try-on is on the way</p>
+                  <p className="text-[11px] uppercase tracking-[0.2em] text-primary-foreground">Hold still, darling</p>
                 </div>
               </div>
             )}
@@ -247,6 +270,20 @@ function TryOnPage() {
           </p>
         )}
       </div>
+
+      <aside className="mt-8 border-t border-foreground pt-5">
+        <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">Stylist's notes</p>
+        <h2 className="mt-1 text-2xl">Strike a pose</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Once we can see you head to toe, your try-on starts on its own.</p>
+        <ol className="mt-4 grid gap-3">
+          {POSES.map((p, i) => (
+            <li key={p.name} className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">
+              <span className="font-display text-2xl italic text-muted-foreground">0{i + 1}</span>
+              <div className="min-w-0"><p className="font-display text-lg">{p.name}</p><p className="text-sm text-muted-foreground">{p.tip}</p></div>
+            </li>
+          ))}
+        </ol>
+      </aside>
     </section>
   );
 }
