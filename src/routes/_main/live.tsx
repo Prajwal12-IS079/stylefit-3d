@@ -3,7 +3,6 @@ import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { cameraError, openCamera } from "@/lib/camera";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getDeviceKey } from "@/lib/device-key";
 import { prepareLiveGarment, tryOnUploaded } from "@/lib/wardrobe.functions";
 import { drawGarment, drawGarmentFull, makeTransparent, measureGarment, type Pt, type Shape } from "@/lib/live-overlay";
 
@@ -134,7 +133,6 @@ function LivePage() {
   const upload = useMutation({
     mutationFn: async (file: File) => {
       const fd = new FormData();
-      fd.append("key", getDeviceKey());
       fd.append("file", file);
       const res = await prepare({ data: fd });
       if ("error" in res) throw new Error(res.error);
@@ -158,7 +156,6 @@ function LivePage() {
       const blob = await new Promise<Blob | null>((r) => c.toBlob(r, "image/jpeg", 0.9));
       if (!blob) throw new Error("Couldn't capture the camera.");
       const fd = new FormData();
-      fd.append("key", getDeviceKey());
       fd.append("frame", new File([blob], "frame.jpg", { type: "image/jpeg" }));
       fd.append("garment", garment.file);
       const res = await hd({ data: fd });

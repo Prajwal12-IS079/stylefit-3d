@@ -3,7 +3,6 @@ import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-q
 import { useServerFn } from "@tanstack/react-start";
 import { useRef } from "react";
 import { toast } from "sonner";
-import { getDeviceKey } from "@/lib/device-key";
 import { addWardrobeItem } from "@/lib/wardrobe.functions";
 import { wardrobeQuery } from "@/lib/wardrobe-query";
 import { ItemTile } from "@/components/styled/ItemTile";
@@ -36,7 +35,6 @@ function WardrobePage() {
   const upload = useMutation({
     mutationFn: async (file: File) => {
       const fd = new FormData();
-      fd.append("key", getDeviceKey());
       fd.append("file", file);
       return add({ data: fd });
     },

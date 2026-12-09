@@ -11,7 +11,9 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as MainRouteRouteImport } from './routes/_main/route'
+import { Route as AuthRouteImport } from './routes/auth'
 import { Route as MainLiveRouteImport } from './routes/_main/live'
+import { Route as MainModelsRouteImport } from './routes/_main/models'
 import { Route as MainStylistRouteImport } from './routes/_main/stylist'
 import { Route as MainTryOnRouteImport } from './routes/_main/try-on'
 import { Route as MainWardrobeRouteImport } from './routes/_main/wardrobe'
@@ -25,9 +27,19 @@ const MainRouteRoute = MainRouteRouteImport.update({
   id: '/_main',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MainLiveRoute = MainLiveRouteImport.update({
   id: '/live',
   path: '/live',
+  getParentRoute: () => MainRouteRoute,
+} as any)
+const MainModelsRoute = MainModelsRouteImport.update({
+  id: '/models',
+  path: '/models',
   getParentRoute: () => MainRouteRoute,
 } as any)
 const MainStylistRoute = MainStylistRouteImport.update({
@@ -48,14 +60,18 @@ const MainWardrobeRoute = MainWardrobeRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
   '/live': typeof MainLiveRoute
+  '/models': typeof MainModelsRoute
   '/stylist': typeof MainStylistRoute
   '/try-on': typeof MainTryOnRoute
   '/wardrobe': typeof MainWardrobeRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
   '/live': typeof MainLiveRoute
+  '/models': typeof MainModelsRoute
   '/stylist': typeof MainStylistRoute
   '/try-on': typeof MainTryOnRoute
   '/wardrobe': typeof MainWardrobeRoute
@@ -64,21 +80,26 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_main': typeof MainRouteRouteWithChildren
+  '/auth': typeof AuthRoute
   '/_main/live': typeof MainLiveRoute
+  '/_main/models': typeof MainModelsRoute
   '/_main/stylist': typeof MainStylistRoute
   '/_main/try-on': typeof MainTryOnRoute
   '/_main/wardrobe': typeof MainWardrobeRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/live' | '/stylist' | '/try-on' | '/wardrobe'
+  fullPaths:
+    '/' | '/auth' | '/live' | '/models' | '/stylist' | '/try-on' | '/wardrobe'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/live' | '/stylist' | '/try-on' | '/wardrobe'
+  to: '/' | '/auth' | '/live' | '/models' | '/stylist' | '/try-on' | '/wardrobe'
   id:
     | '__root__'
     | '/'
     | '/_main'
+    | '/auth'
     | '/_main/live'
+    | '/_main/models'
     | '/_main/stylist'
     | '/_main/try-on'
     | '/_main/wardrobe'
@@ -87,6 +108,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   MainRouteRoute: typeof MainRouteRouteWithChildren
+  AuthRoute: typeof AuthRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -105,11 +127,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MainRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_main/live': {
       id: '/_main/live'
       path: '/live'
       fullPath: '/live'
       preLoaderRoute: typeof MainLiveRouteImport
+      parentRoute: typeof MainRouteRoute
+    }
+    '/_main/models': {
+      id: '/_main/models'
+      path: '/models'
+      fullPath: '/models'
+      preLoaderRoute: typeof MainModelsRouteImport
       parentRoute: typeof MainRouteRoute
     }
     '/_main/stylist': {
@@ -138,6 +174,7 @@ declare module '@tanstack/react-router' {
 
 interface MainRouteRouteChildren {
   MainLiveRoute: typeof MainLiveRoute
+  MainModelsRoute: typeof MainModelsRoute
   MainStylistRoute: typeof MainStylistRoute
   MainTryOnRoute: typeof MainTryOnRoute
   MainWardrobeRoute: typeof MainWardrobeRoute
@@ -145,6 +182,7 @@ interface MainRouteRouteChildren {
 
 const MainRouteRouteChildren: MainRouteRouteChildren = {
   MainLiveRoute: MainLiveRoute,
+  MainModelsRoute: MainModelsRoute,
   MainStylistRoute: MainStylistRoute,
   MainTryOnRoute: MainTryOnRoute,
   MainWardrobeRoute: MainWardrobeRoute,
@@ -157,6 +195,7 @@ const MainRouteRouteWithChildren = MainRouteRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   MainRouteRoute: MainRouteRouteWithChildren,
+  AuthRoute: AuthRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
