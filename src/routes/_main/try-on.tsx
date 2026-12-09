@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { wardrobeQuery } from "@/lib/wardrobe-query";
 import { suggestOutfits } from "@/lib/outfits";
 import { tryOnOutfit } from "@/lib/wardrobe.functions";
+import { getDeviceKey } from "@/lib/device-key";
 
 export const Route = createFileRoute("/_main/try-on")({
   validateSearch: (s: Record<string, unknown>): { look?: number } => {
@@ -93,6 +94,7 @@ function TryOnPage() {
       const blob = await new Promise<Blob | null>((r) => c.toBlob(r, "image/jpeg", 0.9));
       if (!blob) throw new Error("Couldn't capture the camera.");
       const fd = new FormData();
+      fd.append("key", getDeviceKey());
       fd.append("frame", new File([blob], "frame.jpg", { type: "image/jpeg" }));
       outfit.items.forEach((it) => fd.append("itemId", it.id));
       const res = await tryOn({ data: fd });
