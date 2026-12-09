@@ -1,1 +1,0 @@
-CREATE INDEX IF NOT EXISTS wardrobe_items_user_created_idx ON public.wardrobe_items (user_id, created_at DESC);
