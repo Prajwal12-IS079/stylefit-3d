@@ -102,50 +102,6 @@ export const tryOnOutfit = createServerFn({ method: "POST" })
     }
   });
 
-const imageFile = (v: FormDataEntryValue | null, max: number) => {
-  if (!(v instanceof File) || !v.type.startsWith("image/") || v.size > max) throw new Error("Please choose an image under 10 MB");
-  return v;
-};
-
-export const prepareLiveGarment = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((d) => {
-    if (!(d instanceof FormData)) throw new Error("Invalid upload");
-    return { key: keySchema.parse(d.get("key") ?? undefined), file: imageFile(d.get("file"), 10_000_000) };
-  })
-  .handler(async ({ data, context }): Promise<{ cutout: string; category: string; colour: string } | { error: string }> => {
-    const { blobToDataUrl, cutoutGarment } = await import("./wardrobe.server");
-    try {
-      const [cutout, detected] = await Promise.all([
-        cutoutGarment(data.file),
-        detectItem(await blobToDataUrl(data.file)),
-      ]);
-      return { cutout, ...detected };
-    } catch (e) {
-      console.error("garment prep failed", e);
-      return { error: "We couldn't read that photo. Please try another." };
-    }
-  });
-
-export const tryOnUploaded = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((d) => {
-    if (!(d instanceof FormData)) throw new Error("Invalid request");
-    return {
-      key: keySchema.parse(d.get("key") ?? undefined),
-      frame: imageFile(d.get("frame"), 8_000_000),
-      garment: imageFile(d.get("garment"), 10_000_000),
-    };
-  })
-  .handler(async ({ data, context }): Promise<{ image: string } | { error: string }> => {
-    try {
-      return { image: await generateTryOn(data.frame, [data.garment]) };
-    } catch (e) {
-      console.error("live try-on failed", e);
-      return { error: "The photo-real version couldn't be made. Please retry." };
-    }
-  });
-
 // Moves items this browser saved before accounts existed onto the signed-in account.
 export const claimDeviceItems = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
