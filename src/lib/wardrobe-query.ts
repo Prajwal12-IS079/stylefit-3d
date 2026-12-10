@@ -3,6 +3,6 @@ import { listWardrobe } from "./wardrobe.functions";
 import { getDeviceKey } from "./device-key";
 
 export const wardrobeQuery = queryOptions({
-  queryKey: ["wardrobe"],
+  queryKey: ["wardrobe", "account"],
   queryFn: () => listWardrobe({ data: { key: getDeviceKey() } }),
 });

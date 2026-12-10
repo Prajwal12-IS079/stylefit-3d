@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { detectItem, generateTryOn, ownerHash } from "./wardrobe.server";
 
 export type WardrobeItem = {
@@ -10,13 +11,15 @@ export type WardrobeItem = {
   createdAt: string;
 };
 
-const keySchema = z.string().uuid();
+// The key field is ignored now; ownership comes from the signed-in account.
+const keySchema = z.string().uuid().optional().catch(undefined);
 
 export const listWardrobe = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ key: keySchema }).parse(d))
-  .handler(async ({ data }): Promise<WardrobeItem[]> => {
+  .handler(async ({ data, context }): Promise<WardrobeItem[]> => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const owner = await ownerHash(data.key);
+    const owner = context.userId;
     const { data: rows, error } = await supabaseAdmin
       .from("wardrobe_items")
       .select("id, category, colour, image_url, created_at")
@@ -37,16 +40,17 @@ export const listWardrobe = createServerFn({ method: "POST" })
   });
 
 export const addWardrobeItem = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((d) => {
     if (!(d instanceof FormData)) throw new Error("Invalid upload");
     const file = d.get("file");
     if (!(file instanceof File) || !file.type.startsWith("image/") || file.size > 10_000_000)
       throw new Error("Please choose an image under 10 MB");
-    return { key: keySchema.parse(d.get("key")), file };
+    return { key: keySchema.parse(d.get("key") ?? undefined), file };
   })
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const owner = await ownerHash(data.key);
+    const owner = context.userId;
     const ext = (data.file.name.split(".").pop() ?? "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
     const path = `${owner}/${crypto.randomUUID()}.${ext}`;
     const { error: ue } = await supabaseAdmin.storage
@@ -58,6 +62,7 @@ export const addWardrobeItem = createServerFn({ method: "POST" })
     const detected = await detectItem(s.signedUrl);
     const { error } = await supabaseAdmin.from("wardrobe_items").insert({
       owner_key: owner,
+      user_id: owner,
       category: detected.category,
       colour: detected.colour,
       image_url: path,
@@ -67,16 +72,17 @@ export const addWardrobeItem = createServerFn({ method: "POST" })
   });
 
 export const tryOnOutfit = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((d) => {
     if (!(d instanceof FormData)) throw new Error("Invalid request");
     const frame = d.get("frame");
     if (!(frame instanceof File) || frame.size > 8_000_000) throw new Error("Invalid camera frame");
     const ids = z.array(z.string().uuid()).min(1).max(6).parse(d.getAll("itemId"));
-    return { key: keySchema.parse(d.get("key")), frame, ids };
+    return { key: keySchema.parse(d.get("key") ?? undefined), frame, ids };
   })
-  .handler(async ({ data }): Promise<{ image: string } | { error: string }> => {
+  .handler(async ({ data, context }): Promise<{ image: string } | { error: string }> => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const owner = await ownerHash(data.key);
+    const owner = context.userId;
     const { data: rows } = await supabaseAdmin
       .from("wardrobe_items")
       .select("image_url")
@@ -102,11 +108,12 @@ const imageFile = (v: FormDataEntryValue | null, max: number) => {
 };
 
 export const prepareLiveGarment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((d) => {
     if (!(d instanceof FormData)) throw new Error("Invalid upload");
-    return { key: keySchema.parse(d.get("key")), file: imageFile(d.get("file"), 10_000_000) };
+    return { key: keySchema.parse(d.get("key") ?? undefined), file: imageFile(d.get("file"), 10_000_000) };
   })
-  .handler(async ({ data }): Promise<{ cutout: string; category: string; colour: string } | { error: string }> => {
+  .handler(async ({ data, context }): Promise<{ cutout: string; category: string; colour: string } | { error: string }> => {
     const { blobToDataUrl, cutoutGarment } = await import("./wardrobe.server");
     try {
       const [cutout, detected] = await Promise.all([
@@ -121,19 +128,31 @@ export const prepareLiveGarment = createServerFn({ method: "POST" })
   });
 
 export const tryOnUploaded = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((d) => {
     if (!(d instanceof FormData)) throw new Error("Invalid request");
     return {
-      key: keySchema.parse(d.get("key")),
+      key: keySchema.parse(d.get("key") ?? undefined),
       frame: imageFile(d.get("frame"), 8_000_000),
       garment: imageFile(d.get("garment"), 10_000_000),
     };
   })
-  .handler(async ({ data }): Promise<{ image: string } | { error: string }> => {
+  .handler(async ({ data, context }): Promise<{ image: string } | { error: string }> => {
     try {
       return { image: await generateTryOn(data.frame, [data.garment]) };
     } catch (e) {
       console.error("live try-on failed", e);
       return { error: "The photo-real version couldn't be made. Please retry." };
     }
+  });
+
+// Moves items this browser saved before accounts existed onto the signed-in account.
+export const claimDeviceItems = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ key: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const old = await ownerHash(data.key);
+    await supabaseAdmin.from("wardrobe_items").update({ owner_key: context.userId, user_id: context.userId }).eq("owner_key", old);
+    return { ok: true };
   });

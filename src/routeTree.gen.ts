@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as MainRouteRouteImport } from './routes/_main/route'
+import { Route as AuthRouteImport } from './routes/auth'
 import { Route as MainLiveRouteImport } from './routes/_main/live'
 import { Route as MainStylistRouteImport } from './routes/_main/stylist'
 import { Route as MainTryOnRouteImport } from './routes/_main/try-on'
@@ -23,6 +24,11 @@ const IndexRoute = IndexRouteImport.update({
 } as any)
 const MainRouteRoute = MainRouteRouteImport.update({
   id: '/_main',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MainLiveRoute = MainLiveRouteImport.update({
@@ -48,6 +54,7 @@ const MainWardrobeRoute = MainWardrobeRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
   '/live': typeof MainLiveRoute
   '/stylist': typeof MainStylistRoute
   '/try-on': typeof MainTryOnRoute
@@ -55,6 +62,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
   '/live': typeof MainLiveRoute
   '/stylist': typeof MainStylistRoute
   '/try-on': typeof MainTryOnRoute
@@ -64,6 +72,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_main': typeof MainRouteRouteWithChildren
+  '/auth': typeof AuthRoute
   '/_main/live': typeof MainLiveRoute
   '/_main/stylist': typeof MainStylistRoute
   '/_main/try-on': typeof MainTryOnRoute
@@ -71,13 +80,14 @@ export interface FileRoutesById {
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/live' | '/stylist' | '/try-on' | '/wardrobe'
+  fullPaths: '/' | '/auth' | '/live' | '/stylist' | '/try-on' | '/wardrobe'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/live' | '/stylist' | '/try-on' | '/wardrobe'
+  to: '/' | '/auth' | '/live' | '/stylist' | '/try-on' | '/wardrobe'
   id:
     | '__root__'
     | '/'
     | '/_main'
+    | '/auth'
     | '/_main/live'
     | '/_main/stylist'
     | '/_main/try-on'
@@ -87,6 +97,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   MainRouteRoute: typeof MainRouteRouteWithChildren
+  AuthRoute: typeof AuthRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -103,6 +114,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof MainRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_main/live': {
@@ -157,6 +175,7 @@ const MainRouteRouteWithChildren = MainRouteRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   MainRouteRoute: MainRouteRouteWithChildren,
+  AuthRoute: AuthRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
