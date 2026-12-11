@@ -11,6 +11,12 @@
 
 @custom-variant dark (&:is(.dark *));
 
+.transparency-grid {
+  background-color: var(--background);
+  background-image: conic-gradient(var(--muted) 25%, transparent 0 50%, var(--muted) 0 75%, transparent 0);
+  background-size: 20px 20px;
+}
+
 /*
  * Design system definition.
  *

@@ -7,6 +7,8 @@ import { getDeviceKey } from "@/lib/device-key";
 import { addWardrobeItem } from "@/lib/wardrobe.functions";
 import { wardrobeQuery } from "@/lib/wardrobe-query";
 import { ItemTile } from "@/components/styled/ItemTile";
+import { ClothingExtraction } from "@/components/styled/ClothingExtraction";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_main/wardrobe")({
   head: () => ({
@@ -50,16 +52,17 @@ function WardrobePage() {
   return (
     <section className="px-5 pt-8">
       <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">The Collection</p>
-      <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4">
+      <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
         <h1 className="text-5xl">Wardrobe</h1>
-        <button
+        <div className="flex flex-wrap gap-2"><ClothingExtraction />
+        <Button
           type="button"
           disabled={upload.isPending}
           onClick={() => input.current?.click()}
-          className="bg-primary px-5 py-3 text-xs uppercase tracking-[0.2em] text-primary-foreground disabled:opacity-60"
+          className="rounded-none px-5 text-xs uppercase tracking-[0.2em]"
         >
           {upload.isPending ? "Analysing…" : "+ Upload"}
-        </button>
+        </Button></div>
       </div>
       <input
         ref={input}
