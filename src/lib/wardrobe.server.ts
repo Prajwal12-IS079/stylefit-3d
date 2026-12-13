@@ -1,7 +1,8 @@
 import { streamResponse } from "@lovable.dev/ai-gateway";
+import { GARMENT_TYPES, type GarmentType } from "./wardrobe-style";
 
 const CATEGORIES = ["top", "bottom", "dress", "shoes", "outerwear"] as const;
-export type Detected = { category: (typeof CATEGORIES)[number]; colour: string };
+export type Detected = { category: (typeof CATEGORIES)[number]; colour: string; garmentType: GarmentType };
 
 export async function detectItem(imageUrl: string): Promise<Detected> {
   const stream = await streamResponse({
@@ -12,7 +13,7 @@ export async function detectItem(imageUrl: string): Promise<Detected> {
         content: [
           {
             type: "input_text",
-            text: "Look at this clothing item. Classify its category as one of: top, bottom, dress, shoes, outerwear. Name its main colour in one or two plain lowercase words (e.g. navy, cream, olive green).",
+            text: "Look at this clothing item. Classify its category as one of: top, bottom, dress, shoes, outerwear. Also give its garment type as one of: shirt (collared, buttoned), tshirt, kurti (kurta or tunic), pants (trousers, jeans), dress, other. Name its main colour in one or two plain lowercase words (e.g. navy, cream, olive green).",
           },
           { type: "input_image", image_url: imageUrl, detail: "low" },
         ],
@@ -26,9 +27,10 @@ export async function detectItem(imageUrl: string): Promise<Detected> {
         schema: {
           type: "object",
           additionalProperties: false,
-          required: ["category", "colour"],
+          required: ["category", "garmentType", "colour"],
           properties: {
             category: { type: "string", enum: [...CATEGORIES] },
+            garmentType: { type: "string", enum: [...GARMENT_TYPES] },
             colour: { type: "string" },
           },
         },
@@ -42,7 +44,8 @@ export async function detectItem(imageUrl: string): Promise<Detected> {
   const parsed = JSON.parse(text) as Partial<Detected>;
   const category = CATEGORIES.find((c) => c === parsed.category) ?? "top";
   const colour = (parsed.colour ?? "unknown").toLowerCase().slice(0, 40);
-  return { category, colour };
+  const garmentType = GARMENT_TYPES.find((g) => g === parsed.garmentType) ?? "other";
+  return { category, colour, garmentType };
 }
 
 // Stored owner id is a hash of the device key, so the raw key never sits in the database.

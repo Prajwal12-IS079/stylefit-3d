@@ -19,6 +19,7 @@ export type Database = {
           category: string
           colour: string
           created_at: string
+          garment_type: string | null
           id: string
           image_url: string
           owner_key: string | null
@@ -29,6 +30,7 @@ export type Database = {
           category: string
           colour: string
           created_at?: string
+          garment_type?: string | null
           id?: string
           image_url: string
           owner_key?: string | null
@@ -38,6 +40,7 @@ export type Database = {
           category?: string
           colour?: string
           created_at?: string
+          garment_type?: string | null
           id?: string
           image_url?: string
           owner_key?: string | null

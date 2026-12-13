@@ -1,12 +1,14 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { GARMENT_TYPES, type GarmentType } from "./wardrobe-style";
 import { detectItem, generateTryOn, ownerHash } from "./wardrobe.server";
 
 export type WardrobeItem = {
   id: string;
   category: "top" | "bottom" | "dress" | "shoes" | "outerwear";
   colour: string;
+  garmentType: GarmentType | null;
   imageUrl: string;
   createdAt: string;
 };
@@ -22,7 +24,7 @@ export const listWardrobe = createServerFn({ method: "POST" })
     const owner = context.userId;
     const { data: rows, error } = await supabaseAdmin
       .from("wardrobe_items")
-      .select("id, category, colour, image_url, created_at")
+      .select("id, category, colour, garment_type, image_url, created_at")
       .eq("owner_key", owner)
       .order("created_at", { ascending: false });
     if (error) throw new Error("Could not load wardrobe");
@@ -34,6 +36,7 @@ export const listWardrobe = createServerFn({ method: "POST" })
       id: r.id,
       category: r.category as WardrobeItem["category"],
       colour: r.colour,
+      garmentType: GARMENT_TYPES.find((g) => g === r.garment_type) ?? null,
       imageUrl: signed[i]?.signedUrl ?? "",
       createdAt: r.created_at,
     }));
@@ -65,6 +68,7 @@ export const addWardrobeItem = createServerFn({ method: "POST" })
       user_id: owner,
       category: detected.category,
       colour: detected.colour,
+      garment_type: detected.garmentType,
       image_url: path,
     });
     if (error) throw new Error("Could not save item");

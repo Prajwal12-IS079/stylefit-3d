@@ -1,6 +1,8 @@
-# Clothing extraction
-- [ ] Rotate the project's LOVABLE_API_KEY as requested.
-- [ ] Add image upload, preview, real extraction and comparison controls.
-- [ ] Save extracted PNGs to the signed-in account's private wardrobe.
-- [ ] Connect product URL retrieval without bypassing shopping-site restrictions.
-- [ ] Test validation, extraction and saved-item readback.
+# Wardrobe personalisation
+- [x] Welcome screen with His Style / Her Style cards and "Personalize later", shown once.
+- [x] Profile page to change the preference later.
+- [x] Wardrobe sorted into sections for the chosen style.
+
+# Clothing extraction (earlier)
+- [ ] Connect product URL retrieval — waits on the Firecrawl connection.
+- [ ] Test extraction and saved-item readback with a real photo.

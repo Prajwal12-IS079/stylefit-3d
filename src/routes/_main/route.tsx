@@ -1,6 +1,7 @@
 import { createFileRoute, Link, Outlet, redirect, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { readStyleChoice } from "@/lib/wardrobe-style";
 
 export const Route = createFileRoute("/_main")({
   // The wardrobe key lives in browser storage, so these pages render in the browser.
@@ -8,7 +9,10 @@ export const Route = createFileRoute("/_main")({
   beforeLoad: async () => {
     const { data } = await supabase.auth.getUser();
     if (!data.user) throw redirect({ to: "/auth" });
-    return { username: (data.user.user_metadata["username"] as string | undefined) ?? "" };
+    // First visit: choose a wardrobe preference (or skip) before the app opens.
+    const style = readStyleChoice(data.user.user_metadata);
+    if (!style) throw redirect({ to: "/welcome" });
+    return { style, username: (data.user.user_metadata["username"] as string | undefined) ?? "" };
   },
   component: Layout,
 });
@@ -34,7 +38,7 @@ function Layout() {
       <header className="flex items-baseline justify-between border-b border-foreground px-5 py-4">
         <Link to="/" className="font-display text-3xl">Styled<span className="text-accent">.</span></Link>
         <div className="flex items-center gap-4 text-[11px] uppercase tracking-[0.2em]">
-          <span className="text-muted-foreground">{username}</span>
+          <Link to="/profile" className="text-muted-foreground underline-offset-4 hover:underline" activeProps={{ className: "text-foreground underline" }}>{username || "Profile"}</Link>
           <button type="button" onClick={signOut} className="underline underline-offset-4">Sign out</button>
         </div>
       </header>

@@ -12,6 +12,8 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as MainRouteRouteImport } from './routes/_main/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as WelcomeRouteImport } from './routes/welcome'
+import { Route as MainProfileRouteImport } from './routes/_main/profile'
 import { Route as MainStylistRouteImport } from './routes/_main/stylist'
 import { Route as MainTryOnRouteImport } from './routes/_main/try-on'
 import { Route as MainWardrobeRouteImport } from './routes/_main/wardrobe'
@@ -29,6 +31,16 @@ const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
   getParentRoute: () => rootRouteImport,
+} as any)
+const WelcomeRoute = WelcomeRouteImport.update({
+  id: '/welcome',
+  path: '/welcome',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MainProfileRoute = MainProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => MainRouteRoute,
 } as any)
 const MainStylistRoute = MainStylistRouteImport.update({
   id: '/stylist',
@@ -49,6 +61,8 @@ const MainWardrobeRoute = MainWardrobeRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/welcome': typeof WelcomeRoute
+  '/profile': typeof MainProfileRoute
   '/stylist': typeof MainStylistRoute
   '/try-on': typeof MainTryOnRoute
   '/wardrobe': typeof MainWardrobeRoute
@@ -56,6 +70,8 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/welcome': typeof WelcomeRoute
+  '/profile': typeof MainProfileRoute
   '/stylist': typeof MainStylistRoute
   '/try-on': typeof MainTryOnRoute
   '/wardrobe': typeof MainWardrobeRoute
@@ -65,20 +81,38 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_main': typeof MainRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/welcome': typeof WelcomeRoute
+  '/_main/profile': typeof MainProfileRoute
   '/_main/stylist': typeof MainStylistRoute
   '/_main/try-on': typeof MainTryOnRoute
   '/_main/wardrobe': typeof MainWardrobeRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/auth' | '/stylist' | '/try-on' | '/wardrobe'
+  fullPaths:
+    | '/'
+    | '/auth'
+    | '/welcome'
+    | '/profile'
+    | '/stylist'
+    | '/try-on'
+    | '/wardrobe'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/auth' | '/stylist' | '/try-on' | '/wardrobe'
+  to:
+    | '/'
+    | '/auth'
+    | '/welcome'
+    | '/profile'
+    | '/stylist'
+    | '/try-on'
+    | '/wardrobe'
   id:
     | '__root__'
     | '/'
     | '/_main'
     | '/auth'
+    | '/welcome'
+    | '/_main/profile'
     | '/_main/stylist'
     | '/_main/try-on'
     | '/_main/wardrobe'
@@ -88,6 +122,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   MainRouteRoute: typeof MainRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  WelcomeRoute: typeof WelcomeRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -112,6 +147,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/welcome': {
+      id: '/welcome'
+      path: '/welcome'
+      fullPath: '/welcome'
+      preLoaderRoute: typeof WelcomeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_main/profile': {
+      id: '/_main/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof MainProfileRouteImport
+      parentRoute: typeof MainRouteRoute
     }
     '/_main/stylist': {
       id: '/_main/stylist'
@@ -138,12 +187,14 @@ declare module '@tanstack/react-router' {
 }
 
 interface MainRouteRouteChildren {
+  MainProfileRoute: typeof MainProfileRoute
   MainStylistRoute: typeof MainStylistRoute
   MainTryOnRoute: typeof MainTryOnRoute
   MainWardrobeRoute: typeof MainWardrobeRoute
 }
 
 const MainRouteRouteChildren: MainRouteRouteChildren = {
+  MainProfileRoute: MainProfileRoute,
   MainStylistRoute: MainStylistRoute,
   MainTryOnRoute: MainTryOnRoute,
   MainWardrobeRoute: MainWardrobeRoute,
@@ -157,6 +208,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   MainRouteRoute: MainRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  WelcomeRoute: WelcomeRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
