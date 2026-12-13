@@ -75,6 +75,24 @@ export const addWardrobeItem = createServerFn({ method: "POST" })
     return detected;
   });
 
+// Deletes only rows the signed-in account owns, then their stored photos.
+export const removeWardrobeItems = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ ids: z.array(z.string().uuid()).min(1).max(200) }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: rows, error } = await supabaseAdmin
+      .from("wardrobe_items")
+      .delete()
+      .eq("owner_key", context.userId)
+      .in("id", data.ids)
+      .select("image_url");
+    if (error) throw new Error("Could not remove those pieces");
+    const paths = rows.map((r) => r.image_url);
+    if (paths.length) await supabaseAdmin.storage.from("wardrobe").remove(paths);
+    return { removed: rows.length };
+  });
+
 export const tryOnOutfit = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => {

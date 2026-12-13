@@ -1,10 +1,10 @@
 import { createFileRoute, Link, type ErrorComponentProps } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { getDeviceKey } from "@/lib/device-key";
-import { addWardrobeItem } from "@/lib/wardrobe.functions";
+import { addWardrobeItem, removeWardrobeItems } from "@/lib/wardrobe.functions";
 import { wardrobeQuery } from "@/lib/wardrobe-query";
 import { groupWardrobe, STYLE_NAME } from "@/lib/wardrobe-style";
 import { ItemTile } from "@/components/styled/ItemTile";
@@ -36,6 +36,24 @@ function WardrobePage() {
   const qc = useQueryClient();
   const add = useServerFn(addWardrobeItem);
   const input = useRef<HTMLInputElement>(null);
+  const removeFn = useServerFn(removeWardrobeItems);
+  const [selecting, setSelecting] = useState(false);
+  const [picked, setPicked] = useState<string[]>([]);
+  const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+  const stopSelecting = () => {
+    setSelecting(false);
+    setPicked([]);
+  };
+  const remove = useMutation({
+    mutationFn: (ids: string[]) => removeFn({ data: { ids } }),
+    onSuccess: (d) => {
+      toast.success(d.removed === 1 ? "Removed 1 piece" : `Removed ${d.removed} pieces`);
+      stopSelecting();
+      return qc.invalidateQueries({ queryKey: wardrobeQuery.queryKey });
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Something went wrong"),
+  });
+  const tileProps = (id: string) => (selecting ? { selected: picked.includes(id), onToggle: toggle } : {});
 
   const upload = useMutation({
     mutationFn: async (file: File) => {
@@ -56,7 +74,31 @@ function WardrobePage() {
       <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">{style === "later" ? "The Collection" : `The Collection — ${STYLE_NAME[style]}`}</p>
       <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
         <h1 className="text-5xl">Wardrobe</h1>
-        <div className="flex flex-wrap gap-2"><ClothingExtraction />
+        {selecting ? (
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="outline" onClick={stopSelecting} className="rounded-none px-5 text-xs uppercase tracking-[0.2em]">
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={picked.length === 0 || remove.isPending}
+              onClick={() => {
+                if (window.confirm(`Remove ${picked.length} ${picked.length === 1 ? "piece" : "pieces"} from your wardrobe? This can't be undone.`)) remove.mutate(picked);
+              }}
+              className="rounded-none px-5 text-xs uppercase tracking-[0.2em]"
+            >
+              {remove.isPending ? "Removing…" : `Remove selected (${picked.length})`}
+            </Button>
+          </div>
+        ) : (
+        <div className="flex flex-wrap gap-2">
+        {items.length > 0 && (
+          <Button type="button" variant="outline" onClick={() => setSelecting(true)} className="rounded-none px-5 text-xs uppercase tracking-[0.2em]">
+            Remove
+          </Button>
+        )}
+        <ClothingExtraction />
         <Button
           type="button"
           disabled={upload.isPending}
@@ -65,6 +107,7 @@ function WardrobePage() {
         >
           {upload.isPending ? "Analysing…" : "+ Upload"}
         </Button></div>
+        )}
       </div>
       <input
         ref={input}
@@ -78,6 +121,7 @@ function WardrobePage() {
           e.target.value = "";
         }}
       />
+      {selecting && <p className="mt-3 text-sm">Tap the pieces you want to remove.</p>}
       <p className="mt-3 font-display italic text-muted-foreground">
         {items.length} {items.length === 1 ? "piece" : "pieces"}, newest first.
       </p>
@@ -98,7 +142,7 @@ function WardrobePage() {
                 <p className="mt-3 font-display italic text-muted-foreground">Nothing here yet — upload a photo to start this rail.</p>
               ) : (
                 <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3">
-                  {s.items.map((it) => <ItemTile key={it.id} item={it} />)}
+                  {s.items.map((it) => <ItemTile key={it.id} item={it} {...tileProps(it.id)} />)}
                 </div>
               )}
             </section>
@@ -111,7 +155,7 @@ function WardrobePage() {
         </div>
       ) : (
         <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3">
-          {items.map((it, i) => <ItemTile key={it.id} item={it} eager={i < 4} />)}
+          {items.map((it, i) => <ItemTile key={it.id} item={it} eager={i < 4} {...tileProps(it.id)} />)}
         </div>
       )}
     </section>
