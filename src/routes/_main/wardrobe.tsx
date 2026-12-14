@@ -8,6 +8,7 @@ import { addWardrobeItem, removeWardrobeItems } from "@/lib/wardrobe.functions";
 import { wardrobeQuery } from "@/lib/wardrobe-query";
 import { groupWardrobe, STYLE_NAME } from "@/lib/wardrobe-style";
 import { ItemTile } from "@/components/styled/ItemTile";
+import { WardrobeRail } from "@/components/styled/WardrobeRail";
 import { ClothingExtraction } from "@/components/styled/ClothingExtraction";
 import { Button } from "@/components/ui/button";
 
@@ -129,6 +130,11 @@ function WardrobePage() {
         <Link to="/profile" className="mt-2 inline-block text-xs uppercase tracking-[0.2em] underline underline-offset-4">
           Personalize your wardrobe →
         </Link>
+      )}
+      {!selecting && items.length > 0 && (
+        <div className="-mx-5 mt-8">
+          <WardrobeRail items={items} />
+        </div>
       )}
       {style !== "later" ? (
         <div className="mt-8 grid gap-10">

@@ -41,3 +41,4 @@ use the editor.
 - Wardrobe preference lives in the account's `user_metadata.wardrobeStyle` (his/her/later), read in the `_main` guard which sends accounts without it to `/welcome`; sections come from `src/lib/wardrobe-style.ts` using `wardrobe_items.garment_type` — a per-user preference needs no extra table, and unmatched items always show under "More pieces".
 - Pre-login animation lives in EntryShell and DotMatrixHands; keep browser canvas work inside effects and its palette scoped in styles.css so signed-in screens retain their editorial design.
 - LoginForm is shared by the landing page scroll section and /auth; keep account rules in that shared form to avoid divergent sign-in flows.
+- The Wardrobe clothing rail is WardrobeRail, fed by the account wardrobe query (never sample garments); its fixed-size stage scales to the column and its palette is scoped under `.styled-rail` in styles.css so other screens keep the editorial tokens.
