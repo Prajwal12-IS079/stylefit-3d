@@ -62,7 +62,13 @@ export const addWardrobeItem = createServerFn({ method: "POST" })
     if (ue) throw new Error("Upload failed. Please try another photo.");
     const { data: s } = await supabaseAdmin.storage.from("wardrobe").createSignedUrl(path, 600);
     if (!s) throw new Error("Uploaded photo not found");
-    const detected = await detectItem(s.signedUrl);
+    let detected: Awaited<ReturnType<typeof detectItem>>;
+    try {
+      detected = await detectItem(s.signedUrl);
+    } catch (error) {
+      console.error("Clothing classification unavailable; keeping uploaded photo", error);
+      detected = { category: "top", colour: "unknown", garmentType: "other" };
+    }
     const { error } = await supabaseAdmin.from("wardrobe_items").insert({
       owner_key: owner,
       user_id: owner,
@@ -71,7 +77,10 @@ export const addWardrobeItem = createServerFn({ method: "POST" })
       garment_type: detected.garmentType,
       image_url: path,
     });
-    if (error) throw new Error("Could not save item");
+    if (error) {
+      await supabaseAdmin.storage.from("wardrobe").remove([path]);
+      throw new Error("Could not save item. Your photo is still available; please retry.");
+    }
     return detected;
   });
 

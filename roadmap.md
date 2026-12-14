@@ -29,3 +29,8 @@
 
 # Firecrawl (workspace move)
 - [x] Connect Firecrawl again in the new workspace.
+
+# Reliable link and photo uploads
+- [ ] Read product galleries and choose one best photo per distinct garment.
+- [ ] Automatically save link/photo uploads, retaining originals when extraction fails.
+- [ ] Test gallery selection, fallback saves, and wardrobe reload in the running app.

@@ -59,9 +59,13 @@ function WardrobePage() {
   const tileProps = (id: string) => (selecting ? { selected: picked.includes(id), onToggle: toggle } : {});
 
   const upload = useMutation({
-    mutationFn: (file: File) => uploadIsolatedGarment(file, (data) => extract({ data }), (data) => add({ data })),
+    mutationFn: async (file: File) => {
+      let originalKept = false;
+      const detected = await uploadIsolatedGarment(file, (data) => extract({ data }), (data) => add({ data }), () => { originalKept = true; });
+      return { ...detected, originalKept };
+    },
     onSuccess: (d) => {
-      toast.success(`Background removed and saved: ${d.colour} ${d.category}`);
+      toast.success(d.originalKept ? "Saved to your hanger with the original background — AI couldn't safely remove it." : `Background removed and saved: ${d.colour} ${d.category}`);
       return qc.invalidateQueries({ queryKey: wardrobeQuery.queryKey });
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : "Something went wrong"),
@@ -120,7 +124,7 @@ function WardrobePage() {
           e.target.value = "";
         }}
       />
-      {upload.isPending && <p role="status" className="mt-3 text-sm">Analysing your photo, removing the background, and checking the garment before saving. This may take a few minutes.</p>}
+      {upload.isPending && <p role="status" className="mt-3 text-sm">Removing only the background and adding your piece to the hanger. If AI cannot preserve it, we'll keep your original photo. This may take a few minutes.</p>}
       {upload.error && <p role="alert" className="mt-3 border border-destructive/30 p-3 text-sm text-destructive">{upload.error.message} Nothing was added to your wardrobe.</p>}
       {selecting && <p className="mt-3 text-sm">Tap the pieces you want to remove.</p>}
       <p className="mt-3 font-display italic text-muted-foreground">
@@ -157,7 +161,7 @@ function WardrobePage() {
       ) : items.length === 0 ? (
         <div className="mt-10 border border-dashed border-border p-10 text-center">
           <p className="font-display text-2xl">An empty closet.</p>
-          <p className="mt-2 text-sm text-muted-foreground">Upload a photo or screenshot — we'll remove the background, check the garment, and save it with its category and colour.</p>
+          <p className="mt-2 text-sm text-muted-foreground">Upload a photo or screenshot, or import a product link. We'll remove the background where possible and add your clothing to the hanger.</p>
         </div>
       ) : (
         <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3">
