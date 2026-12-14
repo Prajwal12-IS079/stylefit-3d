@@ -15,5 +15,6 @@
 # Animated pre-login design
 - [x] Recreate reference hand animations and rainbow glow with Styled content.
 - [x] Confirm scope: animated welcome first, login underneath on scroll.
-- [ ] Remove wardrobe CTA and reuse the existing login form below the welcome.
-- [ ] Check desktop/mobile animation and navigation in the running app.
+- [x] Remove wardrobe CTA and reuse the existing login form below the welcome.
+- [x] Check desktop/mobile animation and navigation in the running app.
+- [x] Reconnect Firecrawl in the new workspace (product-link test still open above).

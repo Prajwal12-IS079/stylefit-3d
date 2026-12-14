@@ -80,7 +80,7 @@ export function DotMatrixHands({ paused }: { paused: boolean }) {
           if (m > .001 && m < .999 && Math.abs(seed - m) < .12) v *= Math.abs(seed - m) / .12 * (hash(i + tick, j) <= .4 ? .3 : 1);
           v *= .86 + .14 * Math.sin(t * 3.2 + seed * 40);
           const cx = Math.abs((i + .5) / cols - .5);
-          v *= smooth(.035, .11, cx);
+          v *= smooth(Math.max(.035, 80 / width), Math.max(.11, 135 / width), cx);
           const ex = cx / (portrait ? .44 : .2);
           const ey = ((j + .5) * rowStep / height - (portrait ? .33 : .385)) / .085;
           v *= smooth(.85, 1.25, Math.hypot(ex, ey));

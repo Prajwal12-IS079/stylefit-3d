@@ -22,11 +22,9 @@ function Index() {
     <main>
     <EntryShell>
       <div className="entry-copy">
-        <p className="entry-eyebrow">Less wondering. More wearing.</p>
         <h1><span>Your wardrobe.</span>Your possibilities.</h1>
         <p className="entry-description">Rediscover what you own. Find your next look.<br />Try it on before you step out.</p>
         <div className="entry-cta"><button type="button" className="entry-pill" onClick={() => document.getElementById("styled-login")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" })}>Scroll to sign in <ArrowDown size={15} /></button></div>
-        <p className="entry-caption">A fresh perspective on your everyday style.</p>
       </div>
     </EntryShell>
     <section id="styled-login" className="border-t border-border bg-background" aria-label="Styled login"><LoginForm embedded /></section>
