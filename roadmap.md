@@ -4,6 +4,8 @@
 - [x] Wardrobe sorted into sections for the chosen style.
 
 # Clothing extraction (earlier)
+- [x] Distinguish unsupported shops from credit and connection failures instead of reporting a global product-link pause.
+- [ ] Check the failing product page once the user supplies its URL.
 - [x] Connect Firecrawl in the new workspace.
 - [ ] Test product URL retrieval with a real product link.
 - [ ] Test extraction and saved-item readback with a real photo.

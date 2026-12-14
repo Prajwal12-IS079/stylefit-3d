@@ -107,7 +107,7 @@ export function ClothingExtraction() {
           <form className="grid gap-2 border-b border-border pb-5" onSubmit={(e) => { e.preventDefault(); if (link.trim() && !busy) fromLink.mutate(); }}>
             <label htmlFor="product-link" className="text-xs uppercase tracking-widest">Paste a product link</label>
             <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-              <Input id="product-link" type="url" inputMode="url" value={link} onChange={(e) => setLink(e.target.value)} maxLength={2000} placeholder="https://shop.example.com/blue-shirt" disabled={busy} className="rounded-none" />
+              <Input id="product-link" type="url" inputMode="url" value={link} onChange={(e) => { setLink(e.target.value); fromLink.reset(); }} maxLength={2000} placeholder="https://shop.example.com/blue-shirt" disabled={busy} className="rounded-none" />
               <Button type="submit" variant="outline" className="rounded-none" disabled={!link.trim() || busy}>
                 {fromLink.isPending ? <LoaderCircle className="motion-safe:animate-spin" /> : <Link2 />}{fromLink.isPending ? "Fetching…" : "Get photo"}
               </Button>

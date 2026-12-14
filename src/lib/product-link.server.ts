@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { MAX_IMAGE_BYTES, parsePublicUrl, sniffImageType } from "./clothing-validation";
 import { blobToDataUrl } from "./wardrobe.server";
+import { productLinkError } from "./product-link-errors";
 
 const GATEWAY = "https://connector-gateway.lovable.dev/firecrawl/v2";
 const pageSchema = z.object({
@@ -32,12 +33,17 @@ export async function fetchProductPhoto(pageUrl: string) {
     signal: AbortSignal.timeout(90_000),
   });
   if (!res.ok) {
-    console.error(`Firecrawl scrape failed [${res.status}]: ${await res.text()}`);
-    throw new Error(res.status === 402 || res.status === 403
-      ? "Product links are paused right now. Upload a photo instead."
-      : "We couldn't open that page. Check the link, or upload a photo instead.");
+    const body = await res.text();
+    console.error(`Firecrawl scrape failed [${res.status}]: ${body}`);
+    throw new Error(productLinkError(res.status, body));
   }
-  const page = pageSchema.parse(await res.json()).data;
+  const payload: unknown = await res.json();
+  if (payload && typeof payload === "object" && "success" in payload && payload.success === false) {
+    const body = JSON.stringify(payload);
+    console.error(`Firecrawl scrape failed [${res.status}]: ${body}`);
+    throw new Error(productLinkError(res.status, body));
+  }
+  const page = pageSchema.parse(payload).data;
   const meta = page.metadata ?? {};
   const candidates = [page.json?.imageUrl, first(meta["ogImage"]), first(meta["og:image"])];
   const name = String(page.json?.productName ?? first(meta["ogTitle"]) ?? first(meta["title"]) ?? "").trim().slice(0, 120);

@@ -42,3 +42,4 @@ use the editor.
 - Pre-login animation lives in EntryShell and DotMatrixHands; keep browser canvas work inside effects and its palette scoped in styles.css so signed-in screens retain their editorial design.
 - LoginForm is shared by the landing page scroll section and /auth; keep account rules in that shared form to avoid divergent sign-in flows.
 - The Wardrobe clothing rail is WardrobeRail, fed by the account wardrobe query (never sample garments); its fixed-size stage scales to the column and its palette is scoped under `.styled-rail` in styles.css so other screens keep the editorial tokens.
+- Product-link failures are classified by provider response body as well as status; unsupported shops must not be reported as a global pause or credit failure.
