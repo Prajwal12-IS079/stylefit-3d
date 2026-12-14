@@ -16,8 +16,9 @@
 - [x] Test selecting and clearing pieces, switching sources, and mobile display in the running app.
 
 # Photo and screenshot uploads
-- [ ] Make Upload analyse, remove the background, and save only validated garments.
-- [ ] Test successful extraction and rejection without saving an altered garment.
+- [x] Make Upload analyse, remove the background, and save only validated garments.
+- [x] Test extraction rejection prevents saving; confirm invalid uploads recover in the running app.
+- [ ] Confirm successful automatic background removal and saved-item readback in the running app.
 
 # Animated pre-login design
 - [x] Recreate reference hand animations and rainbow glow with Styled content.
