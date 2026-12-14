@@ -43,3 +43,4 @@ use the editor.
 - LoginForm is shared by the landing page scroll section and /auth; keep account rules in that shared form to avoid divergent sign-in flows.
 - The Wardrobe clothing rail is WardrobeRail, fed by the account wardrobe query (never sample garments); its fixed-size stage scales to the column and its palette is scoped under `.styled-rail` in styles.css so other screens keep the editorial tokens.
 - Product-link failures are classified by provider response body as well as status; unsupported shops must not be reported as a global pause or credit failure.
+- Main wardrobe uploads use uploadIsolatedGarment to run authenticated extraction before saving the resulting PNG; failed analysis or comparison must never save the original photo automatically.

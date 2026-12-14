@@ -3,8 +3,9 @@ import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-q
 import { useServerFn } from "@tanstack/react-start";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
-import { getDeviceKey } from "@/lib/device-key";
 import { addWardrobeItem, removeWardrobeItems } from "@/lib/wardrobe.functions";
+import { extractClothing } from "@/lib/clothing-extraction.functions";
+import { uploadIsolatedGarment } from "@/lib/clothing-upload";
 import { wardrobeQuery } from "@/lib/wardrobe-query";
 import { groupWardrobe, STYLE_NAME } from "@/lib/wardrobe-style";
 import { ItemTile } from "@/components/styled/ItemTile";
@@ -36,6 +37,7 @@ function WardrobePage() {
   const { style } = Route.useRouteContext();
   const qc = useQueryClient();
   const add = useServerFn(addWardrobeItem);
+  const extract = useServerFn(extractClothing);
   const input = useRef<HTMLInputElement>(null);
   const removeFn = useServerFn(removeWardrobeItems);
   const [selecting, setSelecting] = useState(false);
@@ -57,15 +59,10 @@ function WardrobePage() {
   const tileProps = (id: string) => (selecting ? { selected: picked.includes(id), onToggle: toggle } : {});
 
   const upload = useMutation({
-    mutationFn: async (file: File) => {
-      const fd = new FormData();
-      fd.append("key", getDeviceKey());
-      fd.append("file", file);
-      return add({ data: fd });
-    },
+    mutationFn: (file: File) => uploadIsolatedGarment(file, (data) => extract({ data }), (data) => add({ data })),
     onSuccess: (d) => {
-      toast.success(`Added: ${d.colour} ${d.category}`);
-      qc.invalidateQueries({ queryKey: wardrobeQuery.queryKey });
+      toast.success(`Background removed and saved: ${d.colour} ${d.category}`);
+      return qc.invalidateQueries({ queryKey: wardrobeQuery.queryKey });
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : "Something went wrong"),
   });
@@ -106,22 +103,25 @@ function WardrobePage() {
           onClick={() => input.current?.click()}
           className="rounded-none px-5 text-xs uppercase tracking-[0.2em]"
         >
-          {upload.isPending ? "Analysing…" : "+ Upload"}
+          {upload.isPending ? "Removing background…" : "+ Upload"}
         </Button></div>
         )}
       </div>
       <input
         ref={input}
         type="file"
-        accept="image/*"
+        accept="image/jpeg,image/png,image/webp"
         aria-label="Upload clothing photo"
         className="hidden"
+        disabled={upload.isPending}
         onChange={(e) => {
           const f = e.target.files?.[0];
           if (f) upload.mutate(f);
           e.target.value = "";
         }}
       />
+      {upload.isPending && <p role="status" className="mt-3 text-sm">Analysing your photo, removing the background, and checking the garment before saving. This may take a few minutes.</p>}
+      {upload.error && <p role="alert" className="mt-3 border border-destructive/30 p-3 text-sm text-destructive">{upload.error.message} Nothing was added to your wardrobe.</p>}
       {selecting && <p className="mt-3 text-sm">Tap the pieces you want to remove.</p>}
       <p className="mt-3 font-display italic text-muted-foreground">
         {items.length} {items.length === 1 ? "piece" : "pieces"}, newest first.
@@ -157,7 +157,7 @@ function WardrobePage() {
       ) : items.length === 0 ? (
         <div className="mt-10 border border-dashed border-border p-10 text-center">
           <p className="font-display text-2xl">An empty closet.</p>
-          <p className="mt-2 text-sm text-muted-foreground">Upload a photo of a piece — we'll tag its category and colour.</p>
+          <p className="mt-2 text-sm text-muted-foreground">Upload a photo or screenshot — we'll remove the background, check the garment, and save it with its category and colour.</p>
         </div>
       ) : (
         <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3">

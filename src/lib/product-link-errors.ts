@@ -10,7 +10,7 @@ export function productLinkError(status: number, body: string): string {
     }
   } catch { /* Non-JSON provider errors still need a useful recovery. */ }
   if (/do not support this site|unsupported[_ ](?:site|website)|website is not supported/i.test(detail)) {
-    return "This website doesn't allow product-link imports through Firecrawl. Try a link from another shop, or save the clothing photo and upload it using Browse image.";
+    return "Firecrawl doesn't support product-link imports from this website. Try a link from another shop, or save the clothing photo and upload it using Browse image.";
   }
   if (/credit limit reached/i.test(detail)) {
     return "A workspace credit limit stopped this import. Ask the workspace admin to raise the limit, or upload a photo using Browse image.";

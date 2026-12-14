@@ -6,6 +6,7 @@
 # Clothing extraction (earlier)
 - [x] Distinguish unsupported shops from credit and connection failures instead of reporting a global product-link pause.
 - [ ] Check the failing product page once the user supplies its URL.
+- [ ] Check a supported product page in the running app, since the user reports every shop link fails.
 - [x] Connect Firecrawl in the new workspace.
 - [ ] Test product URL retrieval with a real product link.
 - [ ] Test extraction and saved-item readback with a real photo.
@@ -13,6 +14,10 @@
 # Try-on wardrobe choices
 - [x] Offer every wardrobe piece alongside stylist looks.
 - [x] Test selecting and clearing pieces, switching sources, and mobile display in the running app.
+
+# Photo and screenshot uploads
+- [ ] Make Upload analyse, remove the background, and save only validated garments.
+- [ ] Test successful extraction and rejection without saving an altered garment.
 
 # Animated pre-login design
 - [x] Recreate reference hand animations and rainbow glow with Styled content.
