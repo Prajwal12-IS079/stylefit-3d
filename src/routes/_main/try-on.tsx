@@ -4,21 +4,21 @@ import { useServerFn } from "@tanstack/react-start";
 import { cameraError, openCamera } from "@/lib/camera";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { wardrobeQuery } from "@/lib/wardrobe-query";
-import { suggestOutfits } from "@/lib/outfits";
+import { selectedTryOnItems, suggestOutfits } from "@/lib/outfits";
 import { tryOnOutfit } from "@/lib/wardrobe.functions";
 import { getDeviceKey } from "@/lib/device-key";
 
 export const Route = createFileRoute("/_main/try-on")({
-  validateSearch: (s: Record<string, unknown>): { look?: number } => {
+  validateSearch: (s: Record<string, unknown>): { look?: number; source?: string } => {
     const n = Number(s["look"]);
-    return Number.isFinite(n) ? { look: n } : {};
+    return { ...(Number.isFinite(n) ? { look: n } : {}), ...(typeof s["source"] === "string" ? { source: s["source"] } : {}) };
   },
   head: () => ({
     meta: [
       { title: "Try-on — Styled" },
-      { name: "description", content: "See yourself wearing a suggested look." },
+      { name: "description", content: "Try on any of your wardrobe pieces or a stylist's suggested look." },
       { property: "og:title", content: "Try-on — Styled" },
-      { property: "og:description", content: "See yourself wearing a suggested look." },
+      { property: "og:description", content: "Try on any of your wardrobe pieces or a stylist's suggested look." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -38,11 +38,14 @@ const RING = 2 * Math.PI * 45;
 
 function TryOnPage() {
   const { data: items } = useSuspenseQuery(wardrobeQuery);
-  const { look } = Route.useSearch();
+  const { look, source } = Route.useSearch();
   const navigate = useNavigate({ from: "/try-on" });
   const looks = suggestOutfits(items);
   const idx = Math.min(Math.max(look ?? 0, 0), 2);
-  const outfit = looks[idx];
+  const custom = source === "wardrobe" || (source !== "stylist" && look === undefined);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const selected = selectedTryOnItems(items, selectedIds);
+  const outfit = custom ? { title: "Your wardrobe edit", reason: "Your pieces, your combination.", items: selected } : looks[idx];
   const video = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const [cam, setCam] = useState<CamState>("idle");
@@ -134,20 +137,51 @@ function TryOnPage() {
       <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">The Fitting Room</p>
       <h1 className="mt-2 text-5xl">Try-on</h1>
 
-      <div role="tablist" aria-label="Choose a look" className="mt-6 grid grid-cols-3 border border-foreground">
+      <div className="mt-6 grid grid-cols-2 border border-foreground" role="group" aria-label="Choose clothing source">
+        {[{ value: "wardrobe", label: "My wardrobe" }, { value: "stylist", label: "Stylist looks" }].map((option) => (
+          <button key={option.value} type="button" aria-pressed={custom === (option.value === "wardrobe")} disabled={gen.isPending}
+            onClick={() => { gen.reset(); setCountdown(null); navigate({ to: ".", search: { source: option.value, look: idx } }); }}
+            className={`px-3 py-3 text-xs uppercase tracking-[0.15em] disabled:opacity-50 ${custom === (option.value === "wardrobe") ? "bg-primary text-primary-foreground" : ""}`}>
+            {option.label}
+          </button>
+        ))}
+      </div>
+
+      {custom && <div className="mt-4">
+        <p className="text-sm text-muted-foreground">Choose any piece, or combine up to 6. All your wardrobe clothes are here.</p>
+        <p role="status" className="mt-2 text-xs uppercase tracking-[0.15em]">{selected.length} pieces selected</p>
+        {items.length === 0 ? <p className="mt-4 text-sm text-muted-foreground">Your wardrobe is empty. Upload a photo in Wardrobe to try it on.</p> :
+          <div className="mt-3 grid max-h-96 grid-cols-3 gap-3 overflow-y-auto p-1 sm:grid-cols-4">
+            {items.map((item) => {
+              const active = selected.some((piece) => piece.id === item.id);
+              return <button key={item.id} type="button" aria-pressed={active} aria-label={`${item.colour} ${item.garmentType ?? item.category}`}
+                disabled={gen.isPending || (!active && selected.length >= 6)}
+                onClick={() => { gen.reset(); setCountdown(null); setSelectedIds((ids) => active ? ids.filter((id) => id !== item.id) : [...ids, item.id]); }}
+                className={`border p-1 text-left disabled:opacity-50 ${active ? "border-foreground ring-2 ring-foreground" : "border-border"}`}>
+                <img src={item.imageUrl} alt={`${item.colour} ${item.category}`} loading="lazy" className="aspect-[3/4] w-full bg-muted object-cover" />
+                <span className="mt-2 block text-xs capitalize">{item.colour} {item.garmentType ?? item.category}</span>
+                <span className="mt-1 block text-[10px] uppercase tracking-widest">{active ? "Selected" : "Select piece"}</span>
+              </button>;
+            })}
+          </div>}
+        {selected.length > 0 && <button type="button" disabled={gen.isPending} onClick={() => { setSelectedIds([]); gen.reset(); setCountdown(null); }} className="mt-3 text-xs underline underline-offset-4">Clear selection</button>}
+      </div>}
+
+      {!custom && <div role="tablist" aria-label="Choose a look" className="mt-4 grid grid-cols-3 border border-foreground">
         {looks.map((l, i) => (
           <button
             key={l.title}
             role="tab"
             aria-selected={i === idx}
             type="button"
-            onClick={() => { gen.reset(); setCountdown(null); navigate({ to: ".", search: { look: i } }); }}
+            disabled={gen.isPending}
+            onClick={() => { gen.reset(); setCountdown(null); navigate({ to: ".", search: { look: i, source: "stylist" } }); }}
             className={`px-2 py-3 text-[11px] uppercase tracking-[0.15em] ${i === idx ? "bg-primary text-primary-foreground" : ""}`}
           >
             0{i + 1} {l.title.replace("The ", "")}
           </button>
         ))}
-      </div>
+      </div>}
 
       {outfit && (
         <div className="mt-4">
@@ -157,7 +191,7 @@ function TryOnPage() {
               <img key={it.id} src={it.imageUrl} alt={`${it.colour} ${it.category}`} className="aspect-[3/4] w-full bg-muted object-cover" />
             ))}
           </div>
-          {outfit.items.length === 0 && <p className="mt-2 text-sm text-muted-foreground">Add pieces to your wardrobe to build this look.</p>}
+          {outfit.items.length === 0 && <p className="mt-2 text-sm text-muted-foreground">{custom ? "Select a piece above to try it on." : "Add pieces to your wardrobe to build this look."}</p>}
         </div>
       )}
 

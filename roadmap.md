@@ -4,5 +4,10 @@
 - [x] Wardrobe sorted into sections for the chosen style.
 
 # Clothing extraction (earlier)
-- [ ] Connect product URL retrieval — waits on the Firecrawl connection.
+- [x] Connect Firecrawl in the new workspace.
+- [ ] Test product URL retrieval with a real product link.
 - [ ] Test extraction and saved-item readback with a real photo.
+
+# Try-on wardrobe choices
+- [x] Offer every wardrobe piece alongside stylist looks.
+- [x] Test selecting and clearing pieces, switching sources, and mobile display in the running app.

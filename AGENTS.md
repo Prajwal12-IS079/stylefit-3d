@@ -33,6 +33,7 @@ use the editor.
 - Wardrobe photos live in the private `wardrobe` bucket under `<ownerHash>/...`; `wardrobe_items.image_url` stores the storage path and reads return signed URLs — keeps every user's items private.
 - Item category/colour detection runs server-side in `src/lib/wardrobe.server.ts` via the AI Gateway (structured JSON output) — prompts and keys stay off the client.
 - Try-on: browser captures one camera frame, server sends it plus the outfit item photos to the AI Gateway image-edit model and returns the result as a data URL (not stored) — user saves it themselves.
+- Try-on offers the complete account wardrobe and stylist looks; custom selections use selectedTryOnItems and the existing six-item request limit so both paths share the same authenticated generation flow.
 - Stylist suggestions are placeholder logic in `src/lib/outfits.ts` until the AI stylist is wired — user asked for placeholder data first.
 - App pages use the pathless `_main` layout with browser-only rendering and an account guard; device keys are retained only to claim pre-account wardrobe items.
 - Accounts: username (4 capitals) + 4-char password via Supabase Auth with synthetic email `<user>@users.styled.app`; the typed password is stretched by `stretchPassword` because the backend requires 6+ chars. Wardrobe server functions use `requireSupabaseAuth`, owner = user id (replaces the device key).

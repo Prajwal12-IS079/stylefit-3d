@@ -2,6 +2,11 @@ import type { WardrobeItem } from "./wardrobe.functions";
 
 export type Outfit = { title: string; reason: string; items: WardrobeItem[] };
 
+// Keep custom try-on choices within the current account's loaded wardrobe.
+export function selectedTryOnItems(items: WardrobeItem[], ids: string[]): WardrobeItem[] {
+  return items.filter((item) => ids.includes(item.id)).slice(0, 6);
+}
+
 // Placeholder stylist: deterministic combinations until the AI stylist is wired up.
 export function suggestOutfits(items: WardrobeItem[]): Outfit[] {
   const by = (c: WardrobeItem["category"]) => items.filter((i) => i.category === c);
