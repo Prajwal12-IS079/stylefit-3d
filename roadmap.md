@@ -29,6 +29,7 @@
 
 # Firecrawl (workspace move)
 - [x] Connect Firecrawl again in the new workspace.
+- [ ] Link Firecrawl in the latest workspace after the user's new move.
 
 # Reliable link and photo uploads
 - [ ] Read product galleries and choose one best photo per distinct garment.
