@@ -197,7 +197,6 @@ function TryOnPage() {
                       {countdown}
                     </span>
                   </div>
-                  <p className="text-[11px] uppercase tracking-[0.2em] text-primary-foreground">Hold still</p>
                 </div>
               </div>
             )}
