@@ -11,3 +11,9 @@
 # Try-on wardrobe choices
 - [x] Offer every wardrobe piece alongside stylist looks.
 - [x] Test selecting and clearing pieces, switching sources, and mobile display in the running app.
+
+# Animated pre-login design
+- [x] Recreate reference hand animations and rainbow glow with Styled content.
+- [x] Confirm scope: animated welcome first, login underneath on scroll.
+- [ ] Remove wardrobe CTA and reuse the existing login form below the welcome.
+- [ ] Check desktop/mobile animation and navigation in the running app.

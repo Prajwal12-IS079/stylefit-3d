@@ -1,4 +1,7 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
+import { ArrowDown } from "lucide-react";
+import { LoginForm } from "@/components/styled/LoginForm";
+import { EntryShell } from "@/components/styled/EntryShell";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -16,22 +19,17 @@ export const Route = createFileRoute("/")({
 
 function Index() {
   return (
-    <main className="mx-auto flex min-h-screen max-w-xl flex-col justify-between px-6 py-10">
-      <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">Issue No. 01 — Your Closet</p>
-      <div>
-        <h1 className="text-7xl leading-none sm:text-8xl">Styled<span className="text-accent">.</span></h1>
-        <p className="mt-6 max-w-sm font-display text-xl italic text-muted-foreground">
-          Your wardrobe, edited. Catalogue every piece, let a stylist compose the looks, then try them on.
-        </p>
+    <main>
+    <EntryShell>
+      <div className="entry-copy">
+        <p className="entry-eyebrow">Less wondering. More wearing.</p>
+        <h1><span>Your wardrobe.</span>Your possibilities.</h1>
+        <p className="entry-description">Rediscover what you own. Find your next look.<br />Try it on before you step out.</p>
+        <div className="entry-cta"><button type="button" className="entry-pill" onClick={() => document.getElementById("styled-login")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" })}>Scroll to sign in <ArrowDown size={15} /></button></div>
+        <p className="entry-caption">A fresh perspective on your everyday style.</p>
       </div>
-      <div className="border-t border-foreground pt-6">
-        <Link
-          to="/wardrobe"
-          className="inline-flex w-full items-center justify-center bg-primary px-6 py-4 text-sm uppercase tracking-[0.2em] text-primary-foreground"
-        >
-          Open my wardrobe
-        </Link>
-      </div>
+    </EntryShell>
+    <section id="styled-login" className="border-t border-border bg-background" aria-label="Styled login"><LoginForm embedded /></section>
     </main>
   );
 }
