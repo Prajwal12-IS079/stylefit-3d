@@ -6,10 +6,10 @@
 # Clothing extraction (earlier)
 - [x] Distinguish unsupported shops from credit and connection failures instead of reporting a global product-link pause.
 - [ ] Check the failing product page once the user supplies its URL.
-- [ ] Check a supported product page in the running app, since the user reports every shop link fails.
+- [x] Confirm a real tentree product page returns its name and clothing photo in the running app.
 - [x] Connect Firecrawl in the new workspace.
-- [ ] Test product URL retrieval with a real product link.
-- [ ] Test extraction and saved-item readback with a real photo.
+- [x] Test product URL retrieval with a real product link.
+- [ ] Test successful extraction and saved-item readback with a clearer real photo; the test screenshot was rejected for damaged garment edges.
 
 # Try-on wardrobe choices
 - [x] Offer every wardrobe piece alongside stylist looks.
@@ -17,8 +17,8 @@
 
 # Photo and screenshot uploads
 - [x] Make Upload analyse, remove the background, and save only validated garments.
-- [x] Test extraction rejection prevents saving; confirm invalid uploads recover in the running app.
-- [ ] Confirm successful automatic background removal and saved-item readback in the running app.
+- [x] Confirm in the running app that a damaged extraction and an invalid upload are rejected without saving.
+- [ ] Confirm successful automatic background removal and saved-item readback with a clearer photo supplied by the user.
 
 # Animated pre-login design
 - [x] Recreate reference hand animations and rainbow glow with Styled content.
