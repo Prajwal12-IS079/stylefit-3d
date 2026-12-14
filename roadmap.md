@@ -20,4 +20,4 @@
 - [x] Reconnect Firecrawl in the new workspace (product-link test still open above).
 
 # Firecrawl (workspace move)
-- [ ] Connect Firecrawl again in the new workspace.
+- [x] Connect Firecrawl again in the new workspace.
