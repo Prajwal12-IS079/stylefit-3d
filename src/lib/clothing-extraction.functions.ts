@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { matchesImageSignature, validateClothingFile } from "./clothing-validation";
+import { z } from "zod";
+import { matchesImageSignature, parsePublicUrl, validateClothingFile } from "./clothing-validation";
 
 export const extractClothing = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -21,4 +22,13 @@ export const extractClothing = createServerFn({ method: "POST" })
       console.error("Clothing extraction failed", error);
       throw new Error(error instanceof Error ? error.message : "Clothing extraction failed. Please retry.");
     }
+  });
+
+// Fetches the main product photo behind a pasted shop link; nothing is saved until the user chooses to.
+export const fetchProductLink = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => ({ url: parsePublicUrl(z.object({ url: z.string().max(2000) }).parse(input).url) }))
+  .handler(async ({ data }) => {
+    const { fetchProductPhoto } = await import("./product-link.server");
+    return fetchProductPhoto(data.url);
   });

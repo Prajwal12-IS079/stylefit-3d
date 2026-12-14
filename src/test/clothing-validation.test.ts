@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matchesImageSignature, validateClothingFile } from "@/lib/clothing-validation";
+import { matchesImageSignature, parsePublicUrl, validateClothingFile } from "@/lib/clothing-validation";
 import { verifyTransparentPng } from "@/lib/clothing-extraction.server";
 import { encode } from "fast-png";
 
@@ -21,5 +21,11 @@ describe("Clothing image validation", () => {
     expect(() => verifyTransparentPng(opaque)).toThrow();
     const isolated = encode({ width: 2, height: 2, channels: 4, data: new Uint8Array([0,0,0,0,255,0,0,255,255,0,0,255,0,0,0,0]) });
     expect(() => verifyTransparentPng(isolated)).not.toThrow();
+  });
+  it("accepts public product links and rejects local, numeric or non-web addresses", () => {
+    expect(parsePublicUrl(" https://shop.example.com/blue-shirt ")).toBe("https://shop.example.com/blue-shirt");
+    for (const bad of ["blue shirt", "ftp://shop.example.com/a", "http://localhost/a", "http://127.0.0.1/a", "https://printer.local/a", "https://[::1]/a", "https://user:pw@shop.example.com/a"])
+      expect(() => parsePublicUrl(bad)).toThrow();
+    expect(() => parsePublicUrl("http://shop.example.com/a.jpg", true)).toThrow();
   });
 });

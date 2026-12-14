@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Download, ImagePlus, LoaderCircle, RotateCcw, ScanLine, Upload } from "lucide-react";
+import { Download, ImagePlus, Link2, LoaderCircle, RotateCcw, ScanLine, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { extractClothing } from "@/lib/clothing-extraction.functions";
+import { extractClothing, fetchProductLink } from "@/lib/clothing-extraction.functions";
 import { validateClothingFile } from "@/lib/clothing-validation";
 import { addWardrobeItem } from "@/lib/wardrobe.functions";
 import { wardrobeQuery } from "@/lib/wardrobe-query";
@@ -22,9 +22,12 @@ export function ClothingExtraction() {
   const [split, setSplit] = useState(50);
   const [saved, setSaved] = useState(false);
   const [fileError, setFileError] = useState("");
+  const [link, setLink] = useState("");
+  const [productName, setProductName] = useState("");
   const input = useRef<HTMLInputElement>(null);
   const extract = useServerFn(extractClothing);
   const add = useServerFn(addWardrobeItem);
+  const fetchLink = useServerFn(fetchProductLink);
   const qc = useQueryClient();
 
   useEffect(() => {
@@ -44,6 +47,27 @@ export function ClothingExtraction() {
     },
     onSuccess: (data) => { setResult(data); setSaved(false); setSplit(50); },
   });
+  const fromLink = useMutation({
+    mutationFn: async () => {
+      const found = await fetchLink({ data: { url: link } });
+      const blob = await (await fetch(found.image)).blob();
+      return { file: new File([blob], `product.${found.type.split("/")[1] ?? "jpg"}`, { type: found.type }), name: found.name };
+    },
+    onSuccess: ({ file: next, name }) => { accept(next); setProductName(name); },
+  });
+  const saveOriginal = useMutation({
+    mutationFn: async () => {
+      if (!file) throw new Error("Choose an image first.");
+      const data = new FormData();
+      data.append("file", file);
+      return add({ data });
+    },
+    onSuccess: async (d) => {
+      await qc.invalidateQueries({ queryKey: wardrobeQuery.queryKey });
+      toast.success(`Saved to your wardrobe: ${d.colour} ${d.category}`);
+      reset();
+    },
+  });
   const save = useMutation({
     mutationFn: async () => {
       if (!result) throw new Error("Extract a garment first.");
@@ -58,14 +82,16 @@ export function ClothingExtraction() {
       toast.success("Saved to your private wardrobe.");
     },
   });
-  const busy = processing.isPending || save.isPending;
+  const busy = processing.isPending || save.isPending || fromLink.isPending || saveOriginal.isPending;
   function choose(next: File | undefined) {
-    if (!next || busy) return;
+    if (next && !busy) accept(next);
+  }
+  function accept(next: File) {
     try { validateClothingFile(next); } catch (error) { setFileError(error instanceof Error ? error.message : "Invalid image."); return; }
-    setFileError(""); setFile(next); setResult(undefined); setSaved(false); processing.reset(); save.reset();
+    setFileError(""); setFile(next); setProductName(""); setResult(undefined); setSaved(false); processing.reset(); save.reset(); saveOriginal.reset();
   }
   function reset() {
-    setFile(undefined); setResult(undefined); setFocus(""); setSaved(false); setFileError(""); processing.reset(); save.reset();
+    setFile(undefined); setResult(undefined); setFocus(""); setLink(""); setProductName(""); setSaved(false); setFileError(""); processing.reset(); save.reset(); fromLink.reset(); saveOriginal.reset();
   }
 
   return <>
@@ -78,6 +104,16 @@ export function ClothingExtraction() {
         </DialogHeader>
         <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose image for extraction" className="hidden" disabled={busy} onChange={(e) => { choose(e.target.files?.[0]); e.target.value = ""; }} />
         {!result && <>
+          <form className="grid gap-2 border-b border-border pb-5" onSubmit={(e) => { e.preventDefault(); if (link.trim() && !busy) fromLink.mutate(); }}>
+            <label htmlFor="product-link" className="text-xs uppercase tracking-widest">Paste a product link</label>
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+              <Input id="product-link" type="url" inputMode="url" value={link} onChange={(e) => setLink(e.target.value)} maxLength={2000} placeholder="https://shop.example.com/blue-shirt" disabled={busy} className="rounded-none" />
+              <Button type="submit" variant="outline" className="rounded-none" disabled={!link.trim() || busy}>
+                {fromLink.isPending ? <LoaderCircle className="motion-safe:animate-spin" /> : <Link2 />}{fromLink.isPending ? "Fetching…" : "Get photo"}
+              </Button>
+            </div>
+            {productName ? <p className="text-sm">Found: <span className="font-display italic">{productName}</span></p> : <p className="text-xs text-muted-foreground">We'll bring in the product photo — or choose your own image below.</p>}
+          </form>
           <div className="grid gap-5 sm:grid-cols-2">
             <div className="flex min-h-56 flex-col items-center justify-center border border-dashed border-border bg-muted/40 p-5 text-center" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); choose(e.dataTransfer.files[0]); }}>
               {preview ? <img src={preview} alt="Original clothing photo preview" className="h-52 w-full object-contain" /> : <ImagePlus className="mb-4 size-9 text-muted-foreground" />}
@@ -90,7 +126,9 @@ export function ClothingExtraction() {
                 {processing.isPending ? <LoaderCircle className="motion-safe:animate-spin" /> : <ScanLine />}{processing.isPending ? "Extracting clothing…" : "Extract clothing"}
               </Button>
               <p className="text-xs leading-relaxed text-muted-foreground">AI-assisted results may differ in small details. Hidden or cropped designs may need a clearer photo.</p>
-              <p className="text-xs text-muted-foreground">Product links will be available once the website-reading service is connected.</p>
+              {file && <Button variant="outline" className="rounded-none" disabled={busy} onClick={() => saveOriginal.mutate()}>
+                {saveOriginal.isPending ? <LoaderCircle className="motion-safe:animate-spin" /> : <Upload />}{saveOriginal.isPending ? "Saving…" : "Save photo as it is"}
+              </Button>}
             </div>
           </div>
           {processing.isPending && <div role="status" className="flex items-center gap-3 border-t border-border py-4 text-sm"><LoaderCircle className="size-4 shrink-0 motion-safe:animate-spin" />Detecting, isolating and checking your garment. This may take a few minutes.</div>}
@@ -117,7 +155,7 @@ export function ClothingExtraction() {
             <Button variant="ghost" className="rounded-none" disabled={busy} onClick={reset}>Process another image</Button>
           </div>
         </>}
-        {(fileError || processing.error || save.error) && <p role="alert" className="border border-destructive/30 p-3 text-sm text-destructive">{fileError || processing.error?.message || save.error?.message}</p>}
+        {(fileError || fromLink.error || processing.error || save.error || saveOriginal.error) && <p role="alert" className="border border-destructive/30 p-3 text-sm text-destructive">{fileError || fromLink.error?.message || processing.error?.message || save.error?.message || saveOriginal.error?.message}</p>}
       </DialogContent>
     </Dialog>
   </>;
