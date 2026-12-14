@@ -18,3 +18,6 @@
 - [x] Remove wardrobe CTA and reuse the existing login form below the welcome.
 - [x] Check desktop/mobile animation and navigation in the running app.
 - [x] Reconnect Firecrawl in the new workspace (product-link test still open above).
+
+# Firecrawl (workspace move)
+- [ ] Connect Firecrawl again in the new workspace.
