@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { extractClothing, fetchProductLink } from "@/lib/clothing-extraction.functions";
 import { validateClothingFile } from "@/lib/clothing-validation";
+import { uploadIsolatedGarment } from "@/lib/clothing-upload";
 import { addWardrobeItem } from "@/lib/wardrobe.functions";
 import { wardrobeQuery } from "@/lib/wardrobe-query";
 
@@ -50,10 +51,25 @@ export function ClothingExtraction() {
   const fromLink = useMutation({
     mutationFn: async () => {
       const found = await fetchLink({ data: { url: link } });
-      const blob = await (await fetch(found.image)).blob();
-      return { file: new File([blob], `product.${found.type.split("/")[1] ?? "jpg"}`, { type: found.type }), name: found.name };
+      let added = 0, kept = 0;
+      for (const photo of found.photos) {
+        try {
+          const blob = await (await fetch(photo.image)).blob();
+          const next = new File([blob], `product.${photo.type.split("/")[1] ?? "jpg"}`, { type: photo.type });
+          await uploadIsolatedGarment(next, (data) => extract({ data }), (data) => add({ data }), () => { kept++; });
+          added++;
+        } catch (error) {
+          console.error("Could not save a product photo", error);
+        }
+      }
+      if (!added) throw new Error("We found the product photo but couldn't save it to your wardrobe. Please try again.");
+      return { added, kept, name: found.name };
     },
-    onSuccess: ({ file: next, name }) => { accept(next); setProductName(name); },
+    onSuccess: async ({ added, kept, name }) => {
+      await qc.invalidateQueries({ queryKey: wardrobeQuery.queryKey });
+      setProductName(name || "your piece"); setLink("");
+      toast.success(`${added === 1 ? "1 piece" : `${added} pieces`} added to your hanger${kept ? " — the original photo was kept where AI couldn't safely remove the background" : ""}.`);
+    },
   });
   const saveOriginal = useMutation({
     mutationFn: async () => {
@@ -109,10 +125,10 @@ export function ClothingExtraction() {
             <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
               <Input id="product-link" type="url" inputMode="url" value={link} onChange={(e) => { setLink(e.target.value); fromLink.reset(); }} maxLength={2000} placeholder="https://shop.example.com/blue-shirt" disabled={busy} className="rounded-none" />
               <Button type="submit" variant="outline" className="rounded-none" disabled={!link.trim() || busy}>
-                {fromLink.isPending ? <LoaderCircle className="motion-safe:animate-spin" /> : <Link2 />}{fromLink.isPending ? "Fetching…" : "Get photo"}
+                {fromLink.isPending ? <LoaderCircle className="motion-safe:animate-spin" /> : <Link2 />}{fromLink.isPending ? "Adding…" : "Add from link"}
               </Button>
             </div>
-            {productName ? <p className="text-sm">Found: <span className="font-display italic">{productName}</span></p> : <p className="text-xs text-muted-foreground">We'll bring in the product photo — or choose your own image below.</p>}
+            {fromLink.isPending ? <p role="status" className="text-sm">Checking the product photos, removing the background and adding it to your hanger. This may take a few minutes.</p> : productName ? <p role="status" className="text-sm">Added to your wardrobe: <span className="font-display italic">{productName}</span></p> : <p className="text-xs text-muted-foreground">We'll check the product's photos, remove the background and add it to your hanger — or choose your own image below.</p>}
           </form>
           <div className="grid gap-5 sm:grid-cols-2">
             <div className="flex min-h-56 flex-col items-center justify-center border border-dashed border-border bg-muted/40 p-5 text-center" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); choose(e.dataTransfer.files[0]); }}>

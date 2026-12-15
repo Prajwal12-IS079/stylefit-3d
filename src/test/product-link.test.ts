@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { productLinkError } from "@/lib/product-link-errors";
 import { fetchProductPhoto } from "@/lib/product-link.server";
 
+vi.mock("@/lib/clothing-extraction.server", () => ({ pickGarmentPhotos: vi.fn().mockResolvedValue([1]) }));
 vi.mock("@/lib/wardrobe.server", () => ({ blobToDataUrl: vi.fn().mockResolvedValue("data:image/png;base64,test") }));
 
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); vi.clearAllMocks(); });
@@ -45,7 +46,19 @@ describe("Product-link failures", () => {
       .mockResolvedValueOnce(new Response(JSON.stringify({ success: true, data: { json: { productName: "Blue shirt", imageUrl: "https://shop.example.com/shirt.png" } } })))
       .mockResolvedValueOnce(new Response(new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])));
     vi.stubGlobal("fetch", request);
-    await expect(fetchProductPhoto("https://shop.example.com/shirt")).resolves.toEqual({ image: "data:image/png;base64,test", type: "image/png", name: "Blue shirt" });
+    await expect(fetchProductPhoto("https://shop.example.com/shirt")).resolves.toEqual({ name: "Blue shirt", photos: [{ image: "data:image/png;base64,test", type: "image/png" }] });
     expect(request).toHaveBeenCalledTimes(2);
+  });
+  it("checks the gallery and keeps one best photo per garment, not every view", async () => {
+    vi.stubEnv("LOVABLE_API_KEY", "test-key");
+    vi.stubEnv("FIRECRAWL_API_KEY", "test-connection");
+    const png = () => new Response(new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]));
+    const request = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ success: true, data: { json: { productName: "Blue shirt", imageUrl: "https://shop.example.com/a.png", imageUrls: ["https://shop.example.com/a.png", "https://shop.example.com/b.png", "https://shop.example.com/c.png"] } } })))
+      .mockImplementation(async () => png());
+    vi.stubGlobal("fetch", request);
+    const result = await fetchProductPhoto("https://shop.example.com/shirt");
+    expect(request).toHaveBeenCalledTimes(4);
+    expect(result.photos).toHaveLength(1);
   });
 });

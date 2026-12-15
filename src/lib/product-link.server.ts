@@ -2,11 +2,12 @@ import { z } from "zod";
 import { MAX_IMAGE_BYTES, parsePublicUrl, sniffImageType } from "./clothing-validation";
 import { blobToDataUrl } from "./wardrobe.server";
 import { productLinkError } from "./product-link-errors";
+import { pickGarmentPhotos } from "./clothing-extraction.server";
 
 const GATEWAY = "https://connector-gateway.lovable.dev/firecrawl/v2";
 const pageSchema = z.object({
   data: z.object({
-    json: z.object({ productName: z.string().nullish(), imageUrl: z.string().nullish() }).nullish(),
+    json: z.object({ productName: z.string().nullish(), imageUrl: z.string().nullish(), imageUrls: z.array(z.string()).nullish() }).nullish(),
     metadata: z.record(z.string(), z.unknown()).nullish(),
   }),
 });
@@ -26,8 +27,8 @@ export async function fetchProductPhoto(pageUrl: string) {
       onlyMainContent: false,
       formats: [{
         type: "json",
-        prompt: "This is a clothing product page. Return the product's name and the absolute URL of the main, largest product photo (JPG, PNG or WEBP) showing the garment. Use null when the page shows no single product.",
-        schema: { type: "object", properties: { productName: { type: "string" }, imageUrl: { type: "string" } } },
+        prompt: "This is a clothing product page. Return the product's name, the absolute URL of the main, largest product photo (JPG, PNG or WEBP) showing the garment, and in imageUrls the absolute URLs of up to 6 photos from this product's own photo gallery (not recommended or related products). Use null when the page shows no single product.",
+        schema: { type: "object", properties: { productName: { type: "string" }, imageUrl: { type: "string" }, imageUrls: { type: "array", items: { type: "string" } } } },
       }],
     }),
     signal: AbortSignal.timeout(90_000),
@@ -45,9 +46,13 @@ export async function fetchProductPhoto(pageUrl: string) {
   }
   const page = pageSchema.parse(payload).data;
   const meta = page.metadata ?? {};
-  const candidates = [page.json?.imageUrl, first(meta["ogImage"]), first(meta["og:image"])];
+  const candidates = [...new Set([page.json?.imageUrl, ...(page.json?.imageUrls ?? []), first(meta["ogImage"]), first(meta["og:image"])])];
   const name = String(page.json?.productName ?? first(meta["ogTitle"]) ?? first(meta["title"]) ?? "").trim().slice(0, 120);
+  const found: { image: string; type: string }[] = [];
+  let total = 0;
+  // One at a time: keeps memory and simultaneous downloads small.
   for (const candidate of candidates) {
+    if (found.length >= 5) break;
     if (typeof candidate !== "string" || !candidate) continue;
     let imageUrl: string;
     try { imageUrl = parsePublicUrl(new URL(candidate, pageUrl).toString(), true); } catch { continue; }
@@ -56,11 +61,19 @@ export async function fetchProductPhoto(pageUrl: string) {
       if (!img.ok || Number(img.headers.get("content-length") ?? 0) > MAX_IMAGE_BYTES) continue;
       const bytes = new Uint8Array(await img.arrayBuffer());
       const type = sniffImageType(bytes);
-      if (!type || bytes.length > MAX_IMAGE_BYTES) continue;
-      return { image: await blobToDataUrl(new Blob([bytes], { type })), type, name };
+      if (!type || bytes.length > MAX_IMAGE_BYTES || total + bytes.length > 16_000_000) continue;
+      total += bytes.length;
+      found.push({ image: await blobToDataUrl(new Blob([bytes], { type })), type });
     } catch (error) {
       console.error("Product photo download failed", error);
     }
+  }
+  if (found.length) {
+    let picks = [0];
+    if (found.length > 1) {
+      try { picks = await pickGarmentPhotos(found.map((f) => f.image)); } catch (error) { console.error("Gallery analysis unavailable; using the main photo", error); }
+    }
+    return { name, photos: picks.flatMap((i) => found[i] ?? []) };
   }
   throw new Error("We couldn't find a usable product photo on that page. Save the photo and upload it instead.");
 }
